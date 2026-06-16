@@ -1,36 +1,44 @@
-# [Project name]
+# SafeEats
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A mobile-first web app that helps people with food allergies find safe restaurants in Richmond, VA — tap any marker to see allergen details.
 
 ## Run & Operate
 
+- `pnpm --filter @workspace/safeeats run dev` — run the SafeEats frontend (port assigned by workflow)
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Frontend: React + Vite, Tailwind v4, Leaflet.js + OpenStreetMap
+- API: Express 5 (stub — no DB needed for v1)
+- Build: Vite (static)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/safeeats/src/data/restaurants.json` — 8 mock Richmond restaurants (source of truth for v1)
+- `artifacts/safeeats/src/lib/restaurants.ts` — typed loader (swap for real API later)
+- `artifacts/safeeats/src/components/safeeats/` — MapView, DetailsSheet, AllergenRow, Header
+- `artifacts/safeeats/src/index.css` — SafeEats sage/sky theme tokens
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Uses Leaflet.js + OpenStreetMap instead of Google Maps (no API key required, fully free)
+- Restaurant data lives in a static JSON file with a typed loader — swap the loader for a real API without touching components
+- Allergen "safe" = `true` means the restaurant is **free of** that allergen
+- Bottom sheet uses CSS transform animation + touch-swipe-to-dismiss (no external library needed)
+- Markers use custom SVG `divIcon` so they can be styled with the sage palette
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Full-screen Richmond, VA map centered at `(37.5407, -77.4360)`
+- 8 mock restaurants with sage-green custom markers
+- Tap a marker → bottom sheet slides up with restaurant name, address, blurb, and 5 allergen icons
+- Allergen icons: green = safe/free of allergen, greyed + strikethrough = unsafe or unknown
+- "Locate me" button re-centers map on user's geolocation (falls back to Richmond center if denied)
+- Swipe down or tap overlay to dismiss the details sheet
 
 ## User preferences
 
@@ -38,7 +46,9 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Leaflet CSS must be imported in `index.css` (via `@import "leaflet/dist/leaflet.css"`) — importing in a component causes map tile flickering on re-render
+- Leaflet map instance must be created only once; store in `useRef` and guard against double-init
+- Do NOT add `mapId` or use `AdvancedMarkerElement` — those require a Google Maps billing account
 
 ## Pointers
 
