@@ -1,34 +1,57 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { getRestaurants, Restaurant } from "@/lib/restaurants";
 import Header from "@/components/safeeats/Header";
 import MapView from "@/components/safeeats/MapView";
 import DetailsSheet from "@/components/safeeats/DetailsSheet";
+import FilterBar, { AllergenKey } from "@/components/safeeats/FilterBar";
 
 const queryClient = new QueryClient();
-const restaurants = getRestaurants();
+const allRestaurants = getRestaurants();
 
 function SafeEatsApp() {
   const [selected, setSelected] = useState<Restaurant | null>(null);
+  const [activeFilters, setActiveFilters] = useState<Set<AllergenKey>>(new Set());
 
-  const handleSelect = useCallback((r: Restaurant) => {
-    setSelected(r);
+  const handleSelect = useCallback((r: Restaurant) => setSelected(r), []);
+  const handleClose = useCallback(() => setSelected(null), []);
+
+  const handleToggleFilter = useCallback((key: AllergenKey) => {
+    setActiveFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   }, []);
 
-  const handleClose = useCallback(() => {
-    setSelected(null);
-  }, []);
+  const matchingIds = useMemo<Set<string>>(() => {
+    if (activeFilters.size === 0) return new Set(allRestaurants.map((r) => r.id));
+    return new Set(
+      allRestaurants
+        .filter((r) => [...activeFilters].every((k) => r.allergens[k] === true))
+        .map((r) => r.id)
+    );
+  }, [activeFilters]);
 
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-surface">
       <Header />
       <div className="absolute inset-0">
         <MapView
-          restaurants={restaurants}
+          restaurants={allRestaurants}
+          matchingIds={matchingIds}
+          hasFilter={activeFilters.size > 0}
           selected={selected}
           onSelect={handleSelect}
         />
       </div>
+      <FilterBar
+        active={activeFilters}
+        onToggle={handleToggleFilter}
+        matchCount={matchingIds.size}
+        totalCount={allRestaurants.length}
+      />
       <DetailsSheet restaurant={selected} onClose={handleClose} />
     </div>
   );

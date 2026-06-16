@@ -6,20 +6,24 @@ import { Restaurant } from "@/lib/restaurants";
 const RICHMOND_CENTER: [number, number] = [37.5407, -77.436];
 const ZOOM = 13;
 
-const SAGE_MARKER_SVG = (selected: boolean) => `
-<svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-    <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="0.2"/>
+function markerSvg(selected: boolean, dimmed: boolean) {
+  const fill = selected ? "#2d7a4f" : dimmed ? "#b0c4ba" : "#4a9968";
+  const dotFill = dimmed ? "#e8f0ec" : "white";
+  const opacity = dimmed ? "0.6" : "1";
+  return `
+<svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity:${opacity}">
+  <filter id="shadow${selected ? "s" : dimmed ? "d" : "n"}" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="${dimmed ? "0.08" : "0.22"}"/>
   </filter>
   <path d="M18 2C10.268 2 4 8.268 4 16c0 10.5 14 26 14 26S32 26.5 32 16C32 8.268 25.732 2 18 2z"
-    fill="${selected ? "#2d7a4f" : "#4a9968"}" filter="url(#shadow)"/>
-  <circle cx="18" cy="16" r="6" fill="white" opacity="0.9"/>
-</svg>
-`;
+    fill="${fill}" filter="url(#shadow${selected ? "s" : dimmed ? "d" : "n"})"/>
+  <circle cx="18" cy="16" r="6" fill="${dotFill}" opacity="0.9"/>
+</svg>`;
+}
 
-function createMarkerIcon(selected = false) {
+function createIcon(selected: boolean, dimmed: boolean) {
   return L.divIcon({
-    html: SAGE_MARKER_SVG(selected),
+    html: markerSvg(selected, dimmed),
     className: "",
     iconSize: [36, 44],
     iconAnchor: [18, 44],
@@ -29,15 +33,16 @@ function createMarkerIcon(selected = false) {
 
 interface MapViewProps {
   restaurants: Restaurant[];
+  matchingIds: Set<string>;
+  hasFilter: boolean;
   selected: Restaurant | null;
   onSelect: (restaurant: Restaurant) => void;
 }
 
-export default function MapView({ restaurants, selected, onSelect }: MapViewProps) {
+export default function MapView({ restaurants, matchingIds, hasFilter, selected, onSelect }: MapViewProps) {
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
   const containerRef = useRef<HTMLDivElement>(null);
-  const locateBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (mapRef.current || !containerRef.current) return;
@@ -55,7 +60,6 @@ export default function MapView({ restaurants, selected, onSelect }: MapViewProp
     }).addTo(map);
 
     L.control.zoom({ position: "bottomright" }).addTo(map);
-
     mapRef.current = map;
 
     return () => {
@@ -72,18 +76,26 @@ export default function MapView({ restaurants, selected, onSelect }: MapViewProp
     markersRef.current.forEach((m) => m.remove());
     markersRef.current.clear();
 
+    const dimmedFirst: Restaurant[] = [];
+    const normalFirst: Restaurant[] = [];
     restaurants.forEach((r) => {
+      if (hasFilter && !matchingIds.has(r.id)) dimmedFirst.push(r);
+      else normalFirst.push(r);
+    });
+
+    [...dimmedFirst, ...normalFirst].forEach((r) => {
       const isSelected = selected?.id === r.id;
+      const isDimmed = hasFilter && !matchingIds.has(r.id);
       const marker = L.marker([r.lat, r.lng], {
-        icon: createMarkerIcon(isSelected),
+        icon: createIcon(isSelected, isDimmed),
         title: r.name,
-        zIndexOffset: isSelected ? 1000 : 0,
+        zIndexOffset: isSelected ? 1000 : isDimmed ? -100 : 0,
       });
       marker.on("click", () => onSelect(r));
       marker.addTo(map);
       markersRef.current.set(r.id, marker);
     });
-  }, [restaurants, selected, onSelect]);
+  }, [restaurants, matchingIds, hasFilter, selected, onSelect]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -95,12 +107,8 @@ export default function MapView({ restaurants, selected, onSelect }: MapViewProp
     const map = mapRef.current;
     if (!map) return;
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        map.flyTo([pos.coords.latitude, pos.coords.longitude], 15, { animate: true, duration: 1 });
-      },
-      () => {
-        map.flyTo(RICHMOND_CENTER, ZOOM, { animate: true, duration: 0.8 });
-      }
+      (pos) => map.flyTo([pos.coords.latitude, pos.coords.longitude], 15, { animate: true, duration: 1 }),
+      () => map.flyTo(RICHMOND_CENTER, ZOOM, { animate: true, duration: 0.8 })
     );
   }
 
@@ -108,9 +116,8 @@ export default function MapView({ restaurants, selected, onSelect }: MapViewProp
     <div className="relative w-full h-full">
       <div ref={containerRef} className="w-full h-full" />
       <button
-        ref={locateBtnRef}
         onClick={handleLocateMe}
-        className="absolute bottom-24 right-3 z-[1000] w-10 h-10 bg-white rounded-xl shadow-md flex items-center justify-center hover:bg-slate-50 transition-colors border border-slate-200"
+        className="absolute bottom-36 right-3 z-[1000] w-10 h-10 bg-white rounded-xl shadow-md flex items-center justify-center hover:bg-slate-50 transition-colors border border-slate-200"
         aria-label="Center on my location"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4a9968" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
