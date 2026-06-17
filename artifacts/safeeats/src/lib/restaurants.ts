@@ -6,6 +6,8 @@ export interface Allergens {
   nuts: boolean;
   shellfish: boolean;
   soy: boolean;
+  onion: boolean;
+  garlic: boolean;
 }
 
 export interface Restaurant {

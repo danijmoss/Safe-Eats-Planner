@@ -5,6 +5,7 @@ import Header from "@/components/safeeats/Header";
 import MapView from "@/components/safeeats/MapView";
 import DetailsSheet from "@/components/safeeats/DetailsSheet";
 import FilterBar, { AllergenKey } from "@/components/safeeats/FilterBar";
+import SearchBar from "@/components/safeeats/SearchBar";
 
 const queryClient = new QueryClient();
 const allRestaurants = getRestaurants();
@@ -37,6 +38,7 @@ function SafeEatsApp() {
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-surface">
       <Header />
+      <SearchBar restaurants={allRestaurants} onSelect={handleSelect} />
       <div className="absolute inset-0">
         <MapView
           restaurants={allRestaurants}
