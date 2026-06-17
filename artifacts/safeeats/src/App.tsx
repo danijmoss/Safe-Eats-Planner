@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { getRestaurants, Restaurant } from "@/lib/restaurants";
 import Header from "@/components/safeeats/Header";
-import MapView from "@/components/safeeats/MapView";
+import MapView, { FocusLocation } from "@/components/safeeats/MapView";
 import DetailsSheet from "@/components/safeeats/DetailsSheet";
 import FilterBar, { AllergenKey } from "@/components/safeeats/FilterBar";
 import SearchBar from "@/components/safeeats/SearchBar";
@@ -13,9 +13,15 @@ const allRestaurants = getRestaurants();
 function SafeEatsApp() {
   const [selected, setSelected] = useState<Restaurant | null>(null);
   const [activeFilters, setActiveFilters] = useState<Set<AllergenKey>>(new Set());
+  const [focusLocation, setFocusLocation] = useState<FocusLocation | null>(null);
 
-  const handleSelect = useCallback((r: Restaurant) => setSelected(r), []);
+  const handleSelectRestaurant = useCallback((r: Restaurant) => setSelected(r), []);
   const handleClose = useCallback(() => setSelected(null), []);
+
+  const handleFlyTo = useCallback((lat: number, lng: number, zoom: number) => {
+    setSelected(null);
+    setFocusLocation({ lat, lng, zoom });
+  }, []);
 
   const handleToggleFilter = useCallback((key: AllergenKey) => {
     setActiveFilters((prev) => {
@@ -38,14 +44,19 @@ function SafeEatsApp() {
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-surface">
       <Header />
-      <SearchBar restaurants={allRestaurants} onSelect={handleSelect} />
+      <SearchBar
+        restaurants={allRestaurants}
+        onSelectRestaurant={handleSelectRestaurant}
+        onFlyTo={handleFlyTo}
+      />
       <div className="absolute inset-0">
         <MapView
           restaurants={allRestaurants}
           matchingIds={matchingIds}
           hasFilter={activeFilters.size > 0}
           selected={selected}
-          onSelect={handleSelect}
+          focusLocation={focusLocation}
+          onSelect={handleSelectRestaurant}
         />
       </div>
       <FilterBar

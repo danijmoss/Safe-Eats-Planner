@@ -31,15 +31,22 @@ function createIcon(selected: boolean, dimmed: boolean) {
   });
 }
 
+export interface FocusLocation {
+  lat: number;
+  lng: number;
+  zoom: number;
+}
+
 interface MapViewProps {
   restaurants: Restaurant[];
   matchingIds: Set<string>;
   hasFilter: boolean;
   selected: Restaurant | null;
+  focusLocation: FocusLocation | null;
   onSelect: (restaurant: Restaurant) => void;
 }
 
-export default function MapView({ restaurants, matchingIds, hasFilter, selected, onSelect }: MapViewProps) {
+export default function MapView({ restaurants, matchingIds, hasFilter, selected, focusLocation, onSelect }: MapViewProps) {
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
   const containerRef = useRef<HTMLDivElement>(null);
@@ -100,8 +107,14 @@ export default function MapView({ restaurants, matchingIds, hasFilter, selected,
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !selected) return;
-    map.panTo([selected.lat, selected.lng], { animate: true, duration: 0.4 });
+    map.flyTo([selected.lat, selected.lng], Math.max(map.getZoom(), 15), { animate: true, duration: 0.6 });
   }, [selected]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !focusLocation) return;
+    map.flyTo([focusLocation.lat, focusLocation.lng], focusLocation.zoom, { animate: true, duration: 0.8 });
+  }, [focusLocation]);
 
   function handleLocateMe() {
     const map = mapRef.current;
