@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { getRestaurants, Restaurant } from "@/lib/restaurants";
+import { haversineMeters, NEARBY_RADIUS_M } from "@/lib/distance";
 import Header from "@/components/safeeats/Header";
 import MapView, { FocusLocation } from "@/components/safeeats/MapView";
 import DetailsSheet from "@/components/safeeats/DetailsSheet";
@@ -41,6 +42,17 @@ function SafeEatsApp() {
     );
   }, [activeFilters]);
 
+  const nearbyIds = useMemo<Set<string>>(() => {
+    if (!focusLocation) return new Set();
+    return new Set(
+      allRestaurants
+        .filter((r) =>
+          haversineMeters(focusLocation.lat, focusLocation.lng, r.lat, r.lng) <= NEARBY_RADIUS_M
+        )
+        .map((r) => r.id)
+    );
+  }, [focusLocation]);
+
   return (
     <div className="relative w-screen h-screen overflow-hidden bg-surface">
       <Header />
@@ -54,6 +66,7 @@ function SafeEatsApp() {
           restaurants={allRestaurants}
           matchingIds={matchingIds}
           hasFilter={activeFilters.size > 0}
+          nearbyIds={nearbyIds}
           selected={selected}
           focusLocation={focusLocation}
           onSelect={handleSelectRestaurant}

@@ -6,24 +6,33 @@ import { Restaurant } from "@/lib/restaurants";
 const RICHMOND_CENTER: [number, number] = [37.5407, -77.436];
 const ZOOM = 13;
 
-function markerSvg(selected: boolean, dimmed: boolean) {
+function markerHtml(selected: boolean, dimmed: boolean, nearby: boolean): string {
   const fill = selected ? "#2d7a4f" : dimmed ? "#b0c4ba" : "#4a9968";
   const dotFill = dimmed ? "#e8f0ec" : "white";
   const opacity = dimmed ? "0.6" : "1";
-  return `
-<svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity:${opacity}">
-  <filter id="shadow${selected ? "s" : dimmed ? "d" : "n"}" x="-20%" y="-20%" width="140%" height="140%">
-    <feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity="${dimmed ? "0.08" : "0.22"}"/>
+  const shadowId = `sh${selected ? "s" : dimmed ? "d" : nearby ? "b" : "n"}`;
+
+  const svg = `<svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity:${opacity}">
+  <filter id="${shadowId}" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="2" stdDeviation="${selected || nearby ? "3" : dimmed ? "1" : "2"}" flood-opacity="${dimmed ? "0.08" : selected || nearby ? "0.3" : "0.22"}"/>
   </filter>
   <path d="M18 2C10.268 2 4 8.268 4 16c0 10.5 14 26 14 26S32 26.5 32 16C32 8.268 25.732 2 18 2z"
-    fill="${fill}" filter="url(#shadow${selected ? "s" : dimmed ? "d" : "n"})"/>
+    fill="${fill}" filter="url(#${shadowId})"/>
   <circle cx="18" cy="16" r="6" fill="${dotFill}" opacity="0.9"/>
 </svg>`;
+
+  if (!nearby) return svg;
+
+  return `<div class="se-marker-wrap">
+  <div class="se-pulse-ring"></div>
+  <div class="se-pulse-ring se-pulse-ring-delay"></div>
+  ${svg}
+</div>`;
 }
 
-function createIcon(selected: boolean, dimmed: boolean) {
+function createIcon(selected: boolean, dimmed: boolean, nearby: boolean) {
   return L.divIcon({
-    html: markerSvg(selected, dimmed),
+    html: markerHtml(selected, dimmed, nearby),
     className: "",
     iconSize: [36, 44],
     iconAnchor: [18, 44],
@@ -41,34 +50,33 @@ interface MapViewProps {
   restaurants: Restaurant[];
   matchingIds: Set<string>;
   hasFilter: boolean;
+  nearbyIds: Set<string>;
   selected: Restaurant | null;
   focusLocation: FocusLocation | null;
   onSelect: (restaurant: Restaurant) => void;
 }
 
-export default function MapView({ restaurants, matchingIds, hasFilter, selected, focusLocation, onSelect }: MapViewProps) {
+export default function MapView({
+  restaurants, matchingIds, hasFilter, nearbyIds, selected, focusLocation, onSelect,
+}: MapViewProps) {
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (mapRef.current || !containerRef.current) return;
-
     const map = L.map(containerRef.current, {
       center: RICHMOND_CENTER,
       zoom: ZOOM,
       zoomControl: false,
       attributionControl: true,
     });
-
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19,
     }).addTo(map);
-
     L.control.zoom({ position: "bottomright" }).addTo(map);
     mapRef.current = map;
-
     return () => {
       map.remove();
       mapRef.current = null;
@@ -83,26 +91,27 @@ export default function MapView({ restaurants, matchingIds, hasFilter, selected,
     markersRef.current.forEach((m) => m.remove());
     markersRef.current.clear();
 
-    const dimmedFirst: Restaurant[] = [];
-    const normalFirst: Restaurant[] = [];
+    const dimmed: Restaurant[] = [];
+    const normal: Restaurant[] = [];
     restaurants.forEach((r) => {
-      if (hasFilter && !matchingIds.has(r.id)) dimmedFirst.push(r);
-      else normalFirst.push(r);
+      if (hasFilter && !matchingIds.has(r.id)) dimmed.push(r);
+      else normal.push(r);
     });
 
-    [...dimmedFirst, ...normalFirst].forEach((r) => {
+    [...dimmed, ...normal].forEach((r) => {
       const isSelected = selected?.id === r.id;
       const isDimmed = hasFilter && !matchingIds.has(r.id);
+      const isNearby = nearbyIds.has(r.id);
       const marker = L.marker([r.lat, r.lng], {
-        icon: createIcon(isSelected, isDimmed),
+        icon: createIcon(isSelected, isDimmed, isNearby && !isDimmed),
         title: r.name,
-        zIndexOffset: isSelected ? 1000 : isDimmed ? -100 : 0,
+        zIndexOffset: isSelected ? 1000 : isNearby ? 500 : isDimmed ? -100 : 0,
       });
       marker.on("click", () => onSelect(r));
       marker.addTo(map);
       markersRef.current.set(r.id, marker);
     });
-  }, [restaurants, matchingIds, hasFilter, selected, onSelect]);
+  }, [restaurants, matchingIds, hasFilter, nearbyIds, selected, onSelect]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -128,6 +137,16 @@ export default function MapView({ restaurants, matchingIds, hasFilter, selected,
   return (
     <div className="relative w-full h-full">
       <div ref={containerRef} className="w-full h-full" />
+
+      {nearbyIds.size > 0 && (
+        <div className="absolute top-[140px] left-1/2 -translate-x-1/2 z-[1000] pointer-events-none">
+          <div className="bg-sage-500/90 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-white inline-block animate-pulse" />
+            {nearbyIds.size} restaurant{nearbyIds.size !== 1 ? "s" : ""} within 1.2 mi
+          </div>
+        </div>
+      )}
+
       <button
         onClick={handleLocateMe}
         className="absolute bottom-36 right-3 z-[1000] w-10 h-10 bg-white rounded-xl shadow-md flex items-center justify-center hover:bg-slate-50 transition-colors border border-slate-200"

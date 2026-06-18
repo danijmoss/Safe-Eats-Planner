@@ -192,6 +192,35 @@
   }
 }
 
+/* Nearby marker pulse ring */
+@keyframes se-pulse {
+  0%   { transform: scale(0.45); opacity: 0.9; }
+  80%  { transform: scale(2.0);  opacity: 0;   }
+  100% { transform: scale(2.0);  opacity: 0;   }
+}
+
+.se-marker-wrap {
+  position: relative;
+  width: 36px;
+  height: 44px;
+}
+
+.se-pulse-ring {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  top: -10px;
+  left: -8px;
+  border-radius: 50%;
+  border: 2.5px solid #4a9968;
+  animation: se-pulse 1.8s ease-out infinite;
+  pointer-events: none;
+}
+
+.se-pulse-ring-delay {
+  animation-delay: 0.9s;
+}
+
 /* Leaflet overrides */
 .leaflet-container {
   font-family: inherit;
