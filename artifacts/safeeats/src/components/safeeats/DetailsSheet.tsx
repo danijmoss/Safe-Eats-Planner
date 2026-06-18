@@ -1,17 +1,34 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Restaurant } from "@/lib/restaurants";
 import AllergenRow from "./AllergenRow";
-import { X, MapPin, Share2, Check, AlertCircle } from "lucide-react";
+import { AllergenKey } from "./FilterBar";
+import { X, MapPin, Share2, Check, AlertCircle, ThumbsUp, ThumbsDown } from "lucide-react";
+
+interface Tally { accurate: number; inaccurate: number; total: number }
+type Vote = "accurate" | "inaccurate";
+
+const VOTE_KEY = (id: string) => `safeeats_vote_${id}`;
+
+function getSavedVote(id: string): Vote | null {
+  try { return (localStorage.getItem(VOTE_KEY(id)) as Vote) || null; } catch { return null; }
+}
+function saveVote(id: string, vote: Vote) {
+  try { localStorage.setItem(VOTE_KEY(id), vote); } catch {}
+}
 
 interface DetailsSheetProps {
   restaurant: Restaurant | null;
   onClose: () => void;
+  myAllergies: Set<AllergenKey>;
 }
 
-export default function DetailsSheet({ restaurant, onClose }: DetailsSheetProps) {
+export default function DetailsSheet({ restaurant, onClose, myAllergies }: DetailsSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const startY = useRef<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [tally, setTally] = useState<Tally | null>(null);
+  const [myVote, setMyVote] = useState<Vote | null>(null);
+  const [voting, setVoting] = useState(false);
 
   useEffect(() => {
     const sheet = sheetRef.current;
@@ -30,16 +47,44 @@ export default function DetailsSheet({ restaurant, onClose }: DetailsSheetProps)
     };
   }, [onClose]);
 
-  useEffect(() => { if (!restaurant) setCopied(false); }, [restaurant]);
+  useEffect(() => {
+    if (!restaurant) { setCopied(false); setTally(null); setMyVote(null); return; }
+    if (!restaurant.verified) return;
+    setTally(null);
+    setMyVote(getSavedVote(restaurant.id));
+    fetch(`/api/ratings/${restaurant.id}`)
+      .then((r) => r.json())
+      .then((data: Tally) => setTally(data))
+      .catch(() => {});
+  }, [restaurant]);
 
   const handleShare = useCallback(() => {
-    if (!restaurant || !restaurant.verified) return;
+    if (!restaurant?.verified) return;
     const url = `${window.location.origin}${window.location.pathname}?r=${restaurant.id}`;
     navigator.clipboard.writeText(url).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     });
   }, [restaurant]);
+
+  const handleVote = useCallback(async (vote: Vote) => {
+    if (!restaurant || myVote || voting) return;
+    setVoting(true);
+    try {
+      const res = await fetch(`/api/ratings/${restaurant.id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ vote }),
+      });
+      if (res.ok) {
+        const data: Tally = await res.json();
+        setTally(data);
+        setMyVote(vote);
+        saveVote(restaurant.id, vote);
+      }
+    } catch {}
+    setVoting(false);
+  }, [restaurant, myVote, voting]);
 
   return (
     <>
@@ -56,13 +101,13 @@ export default function DetailsSheet({ restaurant, onClose }: DetailsSheetProps)
         </div>
 
         {restaurant && (
-          <div className="px-6 pb-8 pt-3">
+          <div className="px-6 pb-8 pt-3 max-h-[80vh] overflow-y-auto">
             <div className="flex items-start justify-between mb-1">
               <div className="flex-1 pr-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-xl font-bold text-slate-800 leading-tight">{restaurant.name}</h2>
                   {!restaurant.verified && (
-                    <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide bg-sky-100 text-sky-600 px-2 py-0.5 rounded-full">OSM</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wide bg-sky-100 text-sky-600 px-2 py-0.5 rounded-full">OSM</span>
                   )}
                 </div>
                 <div className="flex items-center gap-1 mt-1">
@@ -76,7 +121,9 @@ export default function DetailsSheet({ restaurant, onClose }: DetailsSheetProps)
                     onClick={handleShare}
                     className={`h-8 px-3 rounded-full flex items-center gap-1.5 text-xs font-semibold border transition-all duration-200 ${copied ? "bg-sage-500 text-white border-sage-600" : "bg-slate-100 text-slate-600 border-transparent hover:bg-slate-200"}`}
                   >
-                    {copied ? <><Check className="w-3.5 h-3.5" /><span>Copied!</span></> : <><Share2 className="w-3.5 h-3.5" /><span>Share</span></>}
+                    {copied
+                      ? <><Check className="w-3.5 h-3.5" /><span>Copied!</span></>
+                      : <><Share2 className="w-3.5 h-3.5" /><span>Share</span></>}
                   </button>
                 )}
                 <button onClick={onClose} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors">
@@ -98,13 +145,59 @@ export default function DetailsSheet({ restaurant, onClose }: DetailsSheetProps)
                 </div>
               </div>
             ) : (
-              <div className="bg-slate-50 rounded-2xl p-4">
-                <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Allergen Safety</p>
-                <AllergenRow allergens={restaurant.allergens} />
-                <p className="text-[10px] text-slate-400 mt-3 text-center">
-                  Green = safe &amp; free of allergen &nbsp;·&nbsp; Grey = contains or unknown
-                </p>
-              </div>
+              <>
+                <div className="bg-slate-50 rounded-2xl p-4">
+                  <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Allergen Safety</p>
+                  <AllergenRow allergens={restaurant.allergens} myAllergies={myAllergies} />
+                  <p className="text-[10px] text-slate-400 mt-3 text-center">
+                    Green = safe &amp; free of allergen &nbsp;·&nbsp; Grey = contains or unknown
+                  </p>
+                </div>
+
+                <div className="mt-3 bg-slate-50 rounded-2xl px-4 py-3">
+                  <p className="text-xs font-semibold text-slate-500 mb-2">Was this allergen info accurate?</p>
+                  {myVote ? (
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs text-slate-500">
+                        Thanks for your feedback!{" "}
+                        {tally && tally.total > 0 && (
+                          <span className="font-semibold text-slate-600">
+                            {tally.accurate} of {tally.total} {tally.total === 1 ? "person" : "people"} said accurate.
+                          </span>
+                        )}
+                      </p>
+                      <div className={`flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full ${myVote === "accurate" ? "bg-sage-100 text-sage-700" : "bg-red-100 text-red-600"}`}>
+                        {myVote === "accurate" ? <ThumbsUp className="w-3.5 h-3.5" /> : <ThumbsDown className="w-3.5 h-3.5" />}
+                        <span>{myVote === "accurate" ? "Accurate" : "Inaccurate"}</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleVote("accurate")}
+                        disabled={voting}
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sage-100 text-sage-700 text-xs font-bold hover:bg-sage-200 transition-colors disabled:opacity-50"
+                      >
+                        <ThumbsUp className="w-3.5 h-3.5" />
+                        <span>Accurate</span>
+                        {tally && tally.accurate > 0 && <span className="bg-sage-200 text-sage-800 rounded-full px-1.5 py-0.5 text-[9px]">{tally.accurate}</span>}
+                      </button>
+                      <button
+                        onClick={() => handleVote("inaccurate")}
+                        disabled={voting}
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition-colors disabled:opacity-50"
+                      >
+                        <ThumbsDown className="w-3.5 h-3.5" />
+                        <span>Inaccurate</span>
+                        {tally && tally.inaccurate > 0 && <span className="bg-red-100 text-red-700 rounded-full px-1.5 py-0.5 text-[9px]">{tally.inaccurate}</span>}
+                      </button>
+                      {tally && tally.total > 0 && (
+                        <span className="text-[10px] text-slate-400 ml-auto">{tally.total} {tally.total === 1 ? "vote" : "votes"}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </>
             )}
           </div>
         )}

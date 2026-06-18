@@ -128,7 +128,7 @@ function SafeEatsApp() {
         matchCount={matchingIds.size}
         totalCount={restaurants.length}
       />
-      <DetailsSheet restaurant={selected} onClose={handleClose} />
+      <DetailsSheet restaurant={selected} onClose={handleClose} myAllergies={activeFilters} />
       <ProfileModal
         isOpen={showProfile}
         onClose={() => setShowProfile(false)}

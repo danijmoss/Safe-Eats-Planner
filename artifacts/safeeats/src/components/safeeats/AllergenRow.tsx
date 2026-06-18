@@ -1,7 +1,8 @@
 import { Allergens } from "@/lib/restaurants";
+import { AllergenKey } from "./FilterBar";
 
 interface AllergenItem {
-  key: keyof Allergens;
+  key: AllergenKey;
   label: string;
   icon: React.ReactNode;
 }
@@ -60,7 +61,11 @@ function BeanIcon() {
 function OnionIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>
+      {/* Outer bulb — teardrop shape, wide at base, narrows to point at top */}
+      <path d="M12 21a7 7 0 0 0 7-7c0-2.1-1.1-4.1-3-5.5C14 7 12.8 4.3 12 2c-.8 2.3-2 5-4 6.5-1.9 1.4-3 3.4-3 5.5a7 7 0 0 0 7 7z"/>
+      {/* Inner layer lines */}
+      <path d="M9.5 17a4 4 0 0 1 2.5-.9 4 4 0 0 1 2.5.9"/>
+      <path d="M9 13.5c.8-1.2 1.8-1.8 3-1.8s2.2.6 3 1.8"/>
     </svg>
   );
 }
@@ -68,11 +73,17 @@ function OnionIcon() {
 function GarlicIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 2a5 5 0 0 1 5 5c0 3-2.5 5.5-5 8-2.5-2.5-5-5-5-8a5 5 0 0 1 5-5z"/>
-      <path d="M8.5 7C9.5 5.5 10.8 4.5 12 4"/>
-      <path d="M7 15c-1.5 1-2.5 2.5-2.5 4.5 0 1.5.5 2.5 1.5 3"/>
-      <path d="M17 15c1.5 1 2.5 2.5 2.5 4.5 0 1.5-.5 2.5-1.5 3"/>
-      <path d="M9 22c1-1 3-1 3-1s2 0 3 1"/>
+      {/* Three cloves sprouting upward */}
+      <path d="M9 11C8.3 9 8 7 9.5 5"/>
+      <path d="M15 11c.7-2 1-4-.5-6"/>
+      <path d="M12 10V4"/>
+      {/* Shared clove base + leaf tip */}
+      <path d="M9.5 5c.7-.8 1.5-1.2 2.5-1.2s1.8.4 2.5 1.2"/>
+      {/* Rounded papery head */}
+      <path d="M6 14c0-2 1.3-3.5 3-4l6 0c1.7.5 3 2 3 4 0 3.9-2.7 7-6 7S6 17.9 6 14z"/>
+      {/* Clove dividers on head */}
+      <path d="M9.5 11v3"/>
+      <path d="M14.5 11v3"/>
     </svg>
   );
 }
@@ -89,54 +100,77 @@ const ALLERGENS: AllergenItem[] = [
 
 interface AllergenRowProps {
   allergens: Allergens;
+  myAllergies?: Set<AllergenKey>;
 }
 
-export default function AllergenRow({ allergens }: AllergenRowProps) {
+function AllergenCell({
+  item,
+  safe,
+  isMine,
+}: {
+  item: AllergenItem;
+  safe: boolean;
+  isMine: boolean;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-1 flex-1">
+      {/* Reserved space for "My Allergy" badge — always present to keep icons aligned */}
+      <div className="h-[18px] flex items-center justify-center">
+        {isMine && (
+          <span className="text-[8px] font-bold tracking-wide text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded-full whitespace-nowrap leading-none">
+            My Allergy
+          </span>
+        )}
+      </div>
+
+      <div
+        className={[
+          "relative w-10 h-10 rounded-xl flex items-center justify-center transition-all",
+          safe ? "bg-sage-100 text-sage-600" : "bg-slate-100 text-slate-300",
+          isMine ? "ring-2 ring-amber-400 ring-offset-1" : "",
+        ].join(" ")}
+      >
+        {item.icon}
+        {!safe && (
+          <div className="absolute inset-0 flex items-center justify-center rounded-xl overflow-hidden">
+            <div className="absolute w-[130%] h-[1.5px] bg-slate-300 rotate-45 rounded-full" />
+          </div>
+        )}
+      </div>
+
+      <span className={`text-[10px] font-semibold leading-none text-center ${safe ? "text-sage-700" : "text-slate-300"}`}>
+        {item.label}
+      </span>
+    </div>
+  );
+}
+
+export default function AllergenRow({ allergens, myAllergies }: AllergenRowProps) {
   const row1 = ALLERGENS.slice(0, 5);
   const row2 = ALLERGENS.slice(5);
 
   return (
-    <div className="flex flex-col gap-3 w-full">
-      <div className="flex items-center justify-between gap-1.5">
-        {row1.map(({ key, label, icon }) => {
-          const safe = allergens[key];
-          return (
-            <div key={key} className="flex flex-col items-center gap-1.5 flex-1">
-              <div className={`relative w-10 h-10 rounded-xl flex items-center justify-center transition-all ${safe ? "bg-sage-100 text-sage-600" : "bg-slate-100 text-slate-300"}`}>
-                {icon}
-                {!safe && (
-                  <div className="absolute inset-0 flex items-center justify-center rounded-xl overflow-hidden">
-                    <div className="absolute w-[130%] h-[1.5px] bg-slate-300 rotate-45 rounded-full" />
-                  </div>
-                )}
-              </div>
-              <span className={`text-[10px] font-semibold leading-none text-center ${safe ? "text-sage-700" : "text-slate-300"}`}>
-                {label}
-              </span>
-            </div>
-          );
-        })}
+    <div className="flex flex-col gap-2 w-full">
+      <div className="flex items-start justify-between gap-1.5">
+        {row1.map((item) => (
+          <AllergenCell
+            key={item.key}
+            item={item}
+            safe={allergens[item.key]}
+            isMine={myAllergies?.has(item.key) ?? false}
+          />
+        ))}
       </div>
 
-      <div className="flex items-center justify-center gap-6">
-        {row2.map(({ key, label, icon }) => {
-          const safe = allergens[key];
-          return (
-            <div key={key} className="flex flex-col items-center gap-1.5">
-              <div className={`relative w-10 h-10 rounded-xl flex items-center justify-center transition-all ${safe ? "bg-sage-100 text-sage-600" : "bg-slate-100 text-slate-300"}`}>
-                {icon}
-                {!safe && (
-                  <div className="absolute inset-0 flex items-center justify-center rounded-xl overflow-hidden">
-                    <div className="absolute w-[130%] h-[1.5px] bg-slate-300 rotate-45 rounded-full" />
-                  </div>
-                )}
-              </div>
-              <span className={`text-[10px] font-semibold leading-none text-center ${safe ? "text-sage-700" : "text-slate-300"}`}>
-                {label} <span className="text-slate-400 font-normal">(Allium)</span>
-              </span>
-            </div>
-          );
-        })}
+      <div className="flex items-start justify-center gap-6">
+        {row2.map((item) => (
+          <AllergenCell
+            key={item.key}
+            item={item}
+            safe={allergens[item.key]}
+            isMine={myAllergies?.has(item.key) ?? false}
+          />
+        ))}
       </div>
     </div>
   );
