@@ -11,10 +11,22 @@ import SearchBar from "@/components/safeeats/SearchBar";
 const queryClient = new QueryClient();
 const allRestaurants = getRestaurants();
 
+function getInitialRestaurant(): Restaurant | null {
+  try {
+    const id = new URLSearchParams(window.location.search).get("r");
+    return id ? (allRestaurants.find((r) => r.id === id) ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
 function SafeEatsApp() {
-  const [selected, setSelected] = useState<Restaurant | null>(null);
+  const [selected, setSelected] = useState<Restaurant | null>(getInitialRestaurant);
   const [activeFilters, setActiveFilters] = useState<Set<AllergenKey>>(new Set());
-  const [focusLocation, setFocusLocation] = useState<FocusLocation | null>(null);
+  const [focusLocation, setFocusLocation] = useState<FocusLocation | null>(() => {
+    const r = getInitialRestaurant();
+    return r ? { lat: r.lat, lng: r.lng, zoom: 16 } : null;
+  });
 
   const handleSelectRestaurant = useCallback((r: Restaurant) => setSelected(r), []);
   const handleClose = useCallback(() => setSelected(null), []);

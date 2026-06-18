@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { Restaurant } from "@/lib/restaurants";
 import AllergenRow from "./AllergenRow";
-import { X, MapPin } from "lucide-react";
+import { X, MapPin, Share2, Check } from "lucide-react";
 
 interface DetailsSheetProps {
   restaurant: Restaurant | null;
@@ -11,6 +11,7 @@ interface DetailsSheetProps {
 export default function DetailsSheet({ restaurant, onClose }: DetailsSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const startY = useRef<number | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const sheet = sheetRef.current;
@@ -33,6 +34,19 @@ export default function DetailsSheet({ restaurant, onClose }: DetailsSheetProps)
       sheet.removeEventListener("touchend", onTouchEnd);
     };
   }, [onClose]);
+
+  useEffect(() => {
+    if (!restaurant) setCopied(false);
+  }, [restaurant]);
+
+  const handleShare = useCallback(() => {
+    if (!restaurant) return;
+    const url = `${window.location.origin}${window.location.pathname}?r=${restaurant.id}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    });
+  }, [restaurant]);
 
   return (
     <>
@@ -63,12 +77,35 @@ export default function DetailsSheet({ restaurant, onClose }: DetailsSheetProps)
                   <p className="text-xs text-slate-500 leading-snug">{restaurant.address}</p>
                 </div>
               </div>
-              <button
-                onClick={onClose}
-                className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center shrink-0 hover:bg-slate-200 transition-colors"
-              >
-                <X className="w-4 h-4 text-slate-500" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={handleShare}
+                  className={`h-8 px-3 rounded-full flex items-center gap-1.5 text-xs font-semibold border transition-all duration-200 ${
+                    copied
+                      ? "bg-sage-500 text-white border-sage-600"
+                      : "bg-slate-100 text-slate-600 border-transparent hover:bg-slate-200"
+                  }`}
+                  title="Copy link to this restaurant"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>Share</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  onClick={onClose}
+                  className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors"
+                >
+                  <X className="w-4 h-4 text-slate-500" />
+                </button>
+              </div>
             </div>
 
             <p className="text-sm text-slate-600 leading-relaxed mt-3 mb-5">{restaurant.blurb}</p>
