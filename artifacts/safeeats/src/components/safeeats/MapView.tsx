@@ -6,33 +6,41 @@ import { Restaurant } from "@/lib/restaurants";
 const RICHMOND_CENTER: [number, number] = [37.5407, -77.436];
 const ZOOM = 13;
 
-function markerHtml(selected: boolean, dimmed: boolean, nearby: boolean): string {
-  const fill = selected ? "#2d7a4f" : dimmed ? "#b0c4ba" : "#4a9968";
+function markerHtml(selected: boolean, dimmed: boolean, nearby: boolean, external: boolean): string {
+  let fill: string;
+  if (dimmed) fill = "#b0c4ba";
+  else if (external && selected) fill = "#0284c7";
+  else if (external) fill = "#38bdf8";
+  else if (selected) fill = "#2d7a4f";
+  else fill = "#4a9968";
+
   const dotFill = dimmed ? "#e8f0ec" : "white";
-  const opacity = dimmed ? "0.6" : "1";
-  const shadowId = `sh${selected ? "s" : dimmed ? "d" : nearby ? "b" : "n"}`;
+  const opacity = dimmed ? "0.55" : "1";
+  const shadowStd = (selected || nearby) ? "3" : dimmed ? "1" : "2";
+  const shadowOpacity = dimmed ? "0.06" : selected ? "0.3" : "0.2";
+  const ringColor = external ? "#38bdf8" : "#4a9968";
+  const sid = `sh${selected ? "s" : dimmed ? "d" : nearby ? "n" : external ? "e" : "r"}`;
 
   const svg = `<svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity:${opacity}">
-  <filter id="${shadowId}" x="-20%" y="-20%" width="140%" height="140%">
-    <feDropShadow dx="0" dy="2" stdDeviation="${selected || nearby ? "3" : dimmed ? "1" : "2"}" flood-opacity="${dimmed ? "0.08" : selected || nearby ? "0.3" : "0.22"}"/>
+  <filter id="${sid}" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="2" stdDeviation="${shadowStd}" flood-opacity="${shadowOpacity}"/>
   </filter>
-  <path d="M18 2C10.268 2 4 8.268 4 16c0 10.5 14 26 14 26S32 26.5 32 16C32 8.268 25.732 2 18 2z"
-    fill="${fill}" filter="url(#${shadowId})"/>
+  <path d="M18 2C10.268 2 4 8.268 4 16c0 10.5 14 26 14 26S32 26.5 32 16C32 8.268 25.732 2 18 2z" fill="${fill}" filter="url(#${sid})"/>
   <circle cx="18" cy="16" r="6" fill="${dotFill}" opacity="0.9"/>
 </svg>`;
 
   if (!nearby) return svg;
 
   return `<div class="se-marker-wrap">
-  <div class="se-pulse-ring"></div>
-  <div class="se-pulse-ring se-pulse-ring-delay"></div>
+  <div class="se-pulse-ring" style="border-color:${ringColor}"></div>
+  <div class="se-pulse-ring se-pulse-ring-delay" style="border-color:${ringColor}"></div>
   ${svg}
 </div>`;
 }
 
-function createIcon(selected: boolean, dimmed: boolean, nearby: boolean) {
+function createIcon(selected: boolean, dimmed: boolean, nearby: boolean, external: boolean) {
   return L.divIcon({
-    html: markerHtml(selected, dimmed, nearby),
+    html: markerHtml(selected, dimmed, nearby, external),
     className: "",
     iconSize: [36, 44],
     iconAnchor: [18, 44],
@@ -77,33 +85,31 @@ export default function MapView({
     }).addTo(map);
     L.control.zoom({ position: "bottomright" }).addTo(map);
     mapRef.current = map;
-    return () => {
-      map.remove();
-      mapRef.current = null;
-      markersRef.current.clear();
-    };
+    return () => { map.remove(); mapRef.current = null; markersRef.current.clear(); };
   }, []);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-
     markersRef.current.forEach((m) => m.remove());
     markersRef.current.clear();
 
-    const dimmed: Restaurant[] = [];
-    const normal: Restaurant[] = [];
-    restaurants.forEach((r) => {
-      if (hasFilter && !matchingIds.has(r.id)) dimmed.push(r);
-      else normal.push(r);
+    const sorted = [...restaurants].sort((a, b) => {
+      const score = (r: Restaurant) =>
+        (!r.verified ? 0 : 1) +
+        (hasFilter && !matchingIds.has(r.id) ? 0 : 2) +
+        (nearbyIds.has(r.id) ? 4 : 0) +
+        (selected?.id === r.id ? 8 : 0);
+      return score(a) - score(b);
     });
 
-    [...dimmed, ...normal].forEach((r) => {
+    sorted.forEach((r) => {
       const isSelected = selected?.id === r.id;
       const isDimmed = hasFilter && !matchingIds.has(r.id);
-      const isNearby = nearbyIds.has(r.id);
+      const isNearby = nearbyIds.has(r.id) && !isDimmed;
+      const isExternal = !r.verified;
       const marker = L.marker([r.lat, r.lng], {
-        icon: createIcon(isSelected, isDimmed, isNearby && !isDimmed),
+        icon: createIcon(isSelected, isDimmed, isNearby, isExternal),
         title: r.name,
         zIndexOffset: isSelected ? 1000 : isNearby ? 500 : isDimmed ? -100 : 0,
       });

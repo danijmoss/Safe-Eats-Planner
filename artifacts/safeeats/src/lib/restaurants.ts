@@ -18,8 +18,9 @@ export interface Restaurant {
   lng: number;
   blurb: string;
   allergens: Allergens;
+  verified: boolean;
 }
 
 export function getRestaurants(): Restaurant[] {
-  return data as Restaurant[];
+  return (data as Omit<Restaurant, "verified">[]).map((r) => ({ ...r, verified: true }));
 }
