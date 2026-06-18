@@ -2,13 +2,12 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Restaurant } from "@/lib/restaurants";
 import AllergenRow from "./AllergenRow";
 import { AllergenKey } from "./FilterBar";
-import { X, MapPin, Share2, Check, AlertCircle, ThumbsUp, ThumbsDown } from "lucide-react";
+import { X, MapPin, Share2, Check, AlertCircle, ThumbsUp, ThumbsDown, Users } from "lucide-react";
 
 interface Tally { accurate: number; inaccurate: number; total: number }
 type Vote = "accurate" | "inaccurate";
 
 const VOTE_KEY = (id: string) => `safeeats_vote_${id}`;
-
 function getSavedVote(id: string): Vote | null {
   try { return (localStorage.getItem(VOTE_KEY(id)) as Vote) || null; } catch { return null; }
 }
@@ -86,6 +85,9 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies }: Detai
     setVoting(false);
   }, [restaurant, myVote, voting]);
 
+  const isSuggested = Boolean(restaurant?.suggested);
+  const isOSM = restaurant && !restaurant.verified && !isSuggested;
+
   return (
     <>
       <div
@@ -106,8 +108,13 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies }: Detai
               <div className="flex-1 pr-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="text-xl font-bold text-slate-800 leading-tight">{restaurant.name}</h2>
-                  {!restaurant.verified && (
+                  {isOSM && (
                     <span className="text-[10px] font-bold uppercase tracking-wide bg-sky-100 text-sky-600 px-2 py-0.5 rounded-full">OSM</span>
+                  )}
+                  {isSuggested && (
+                    <span className="text-[10px] font-bold uppercase tracking-wide bg-violet-100 text-violet-600 px-2 py-0.5 rounded-full flex items-center gap-1">
+                      <Users className="w-2.5 h-2.5" />Community
+                    </span>
                   )}
                 </div>
                 <div className="flex items-center gap-1 mt-1">
@@ -132,20 +139,29 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies }: Detai
               </div>
             </div>
 
-            <p className="text-sm text-slate-600 leading-relaxed mt-3 mb-4">{restaurant.blurb}</p>
+            {restaurant.blurb && (
+              <p className="text-sm text-slate-600 leading-relaxed mt-3 mb-4">{restaurant.blurb}</p>
+            )}
 
-            {!restaurant.verified ? (
+            {isOSM ? (
               <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 flex gap-3">
                 <AlertCircle className="w-5 h-5 text-sky-500 shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm font-semibold text-sky-700">Allergen info not yet verified</p>
-                  <p className="text-xs text-sky-600 mt-1 leading-relaxed">
-                    This restaurant was found via OpenStreetMap. Please contact them directly to confirm what allergens they can accommodate.
-                  </p>
+                  <p className="text-xs text-sky-600 mt-1 leading-relaxed">Found via OpenStreetMap. Contact the restaurant directly to confirm what allergens they accommodate.</p>
                 </div>
               </div>
             ) : (
               <>
+                {isSuggested && (
+                  <div className="bg-violet-50 border border-violet-200 rounded-xl px-3 py-2.5 flex gap-2 mb-3">
+                    <Users className="w-4 h-4 text-violet-500 shrink-0 mt-0.5" />
+                    <p className="text-xs text-violet-700 leading-relaxed">
+                      <span className="font-semibold">Community suggested.</span> Allergen info is user-provided — please verify with the restaurant before dining.
+                    </p>
+                  </div>
+                )}
+
                 <div className="bg-slate-50 rounded-2xl p-4">
                   <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Allergen Safety</p>
                   <AllergenRow allergens={restaurant.allergens} myAllergies={myAllergies} />
@@ -154,49 +170,51 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies }: Detai
                   </p>
                 </div>
 
-                <div className="mt-3 bg-slate-50 rounded-2xl px-4 py-3">
-                  <p className="text-xs font-semibold text-slate-500 mb-2">Was this allergen info accurate?</p>
-                  {myVote ? (
-                    <div className="flex items-center justify-between">
-                      <p className="text-xs text-slate-500">
-                        Thanks for your feedback!{" "}
-                        {tally && tally.total > 0 && (
-                          <span className="font-semibold text-slate-600">
-                            {tally.accurate} of {tally.total} {tally.total === 1 ? "person" : "people"} said accurate.
-                          </span>
-                        )}
-                      </p>
-                      <div className={`flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full ${myVote === "accurate" ? "bg-sage-100 text-sage-700" : "bg-red-100 text-red-600"}`}>
-                        {myVote === "accurate" ? <ThumbsUp className="w-3.5 h-3.5" /> : <ThumbsDown className="w-3.5 h-3.5" />}
-                        <span>{myVote === "accurate" ? "Accurate" : "Inaccurate"}</span>
+                {restaurant.verified && (
+                  <div className="mt-3 bg-slate-50 rounded-2xl px-4 py-3">
+                    <p className="text-xs font-semibold text-slate-500 mb-2">Was this allergen info accurate?</p>
+                    {myVote ? (
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs text-slate-500">
+                          Thanks for your feedback!{" "}
+                          {tally && tally.total > 0 && (
+                            <span className="font-semibold text-slate-600">
+                              {tally.accurate} of {tally.total} {tally.total === 1 ? "person" : "people"} said accurate.
+                            </span>
+                          )}
+                        </p>
+                        <div className={`flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full ${myVote === "accurate" ? "bg-sage-100 text-sage-700" : "bg-red-100 text-red-600"}`}>
+                          {myVote === "accurate" ? <ThumbsUp className="w-3.5 h-3.5" /> : <ThumbsDown className="w-3.5 h-3.5" />}
+                          <span>{myVote === "accurate" ? "Accurate" : "Inaccurate"}</span>
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleVote("accurate")}
-                        disabled={voting}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sage-100 text-sage-700 text-xs font-bold hover:bg-sage-200 transition-colors disabled:opacity-50"
-                      >
-                        <ThumbsUp className="w-3.5 h-3.5" />
-                        <span>Accurate</span>
-                        {tally && tally.accurate > 0 && <span className="bg-sage-200 text-sage-800 rounded-full px-1.5 py-0.5 text-[9px]">{tally.accurate}</span>}
-                      </button>
-                      <button
-                        onClick={() => handleVote("inaccurate")}
-                        disabled={voting}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition-colors disabled:opacity-50"
-                      >
-                        <ThumbsDown className="w-3.5 h-3.5" />
-                        <span>Inaccurate</span>
-                        {tally && tally.inaccurate > 0 && <span className="bg-red-100 text-red-700 rounded-full px-1.5 py-0.5 text-[9px]">{tally.inaccurate}</span>}
-                      </button>
-                      {tally && tally.total > 0 && (
-                        <span className="text-[10px] text-slate-400 ml-auto">{tally.total} {tally.total === 1 ? "vote" : "votes"}</span>
-                      )}
-                    </div>
-                  )}
-                </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleVote("accurate")}
+                          disabled={voting}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sage-100 text-sage-700 text-xs font-bold hover:bg-sage-200 transition-colors disabled:opacity-50"
+                        >
+                          <ThumbsUp className="w-3.5 h-3.5" />
+                          <span>Accurate</span>
+                          {tally && tally.accurate > 0 && <span className="bg-sage-200 text-sage-800 rounded-full px-1.5 py-0.5 text-[9px]">{tally.accurate}</span>}
+                        </button>
+                        <button
+                          onClick={() => handleVote("inaccurate")}
+                          disabled={voting}
+                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition-colors disabled:opacity-50"
+                        >
+                          <ThumbsDown className="w-3.5 h-3.5" />
+                          <span>Inaccurate</span>
+                          {tally && tally.inaccurate > 0 && <span className="bg-red-100 text-red-700 rounded-full px-1.5 py-0.5 text-[9px]">{tally.inaccurate}</span>}
+                        </button>
+                        {tally && tally.total > 0 && (
+                          <span className="text-[10px] text-slate-400 ml-auto">{tally.total} {tally.total === 1 ? "vote" : "votes"}</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </div>

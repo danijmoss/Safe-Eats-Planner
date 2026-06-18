@@ -6,9 +6,17 @@ import { Restaurant } from "@/lib/restaurants";
 const RICHMOND_CENTER: [number, number] = [37.5407, -77.436];
 const ZOOM = 13;
 
-function markerHtml(selected: boolean, dimmed: boolean, nearby: boolean, external: boolean): string {
+function markerHtml(
+  selected: boolean,
+  dimmed: boolean,
+  nearby: boolean,
+  external: boolean,
+  suggested: boolean,
+): string {
   let fill: string;
   if (dimmed) fill = "#b0c4ba";
+  else if (suggested && selected) fill = "#6d28d9";
+  else if (suggested) fill = "#8b5cf6";
   else if (external && selected) fill = "#0284c7";
   else if (external) fill = "#38bdf8";
   else if (selected) fill = "#2d7a4f";
@@ -16,10 +24,10 @@ function markerHtml(selected: boolean, dimmed: boolean, nearby: boolean, externa
 
   const dotFill = dimmed ? "#e8f0ec" : "white";
   const opacity = dimmed ? "0.55" : "1";
-  const shadowStd = (selected || nearby) ? "3" : dimmed ? "1" : "2";
+  const shadowStd = selected || nearby ? "3" : dimmed ? "1" : "2";
   const shadowOpacity = dimmed ? "0.06" : selected ? "0.3" : "0.2";
-  const ringColor = external ? "#38bdf8" : "#4a9968";
-  const sid = `sh${selected ? "s" : dimmed ? "d" : nearby ? "n" : external ? "e" : "r"}`;
+  const ringColor = suggested ? "#8b5cf6" : external ? "#38bdf8" : "#4a9968";
+  const sid = `sh${selected ? "s" : dimmed ? "d" : nearby ? "n" : suggested ? "u" : external ? "e" : "r"}`;
 
   const svg = `<svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg" style="opacity:${opacity}">
   <filter id="${sid}" x="-20%" y="-20%" width="140%" height="140%">
@@ -38,9 +46,9 @@ function markerHtml(selected: boolean, dimmed: boolean, nearby: boolean, externa
 </div>`;
 }
 
-function createIcon(selected: boolean, dimmed: boolean, nearby: boolean, external: boolean) {
+function createIcon(selected: boolean, dimmed: boolean, nearby: boolean, external: boolean, suggested: boolean) {
   return L.divIcon({
-    html: markerHtml(selected, dimmed, nearby, external),
+    html: markerHtml(selected, dimmed, nearby, external, suggested),
     className: "",
     iconSize: [36, 44],
     iconAnchor: [18, 44],
@@ -96,7 +104,7 @@ export default function MapView({
 
     const sorted = [...restaurants].sort((a, b) => {
       const score = (r: Restaurant) =>
-        (!r.verified ? 0 : 1) +
+        (r.suggested ? 1 : !r.verified ? 1 : 2) +
         (hasFilter && !matchingIds.has(r.id) ? 0 : 2) +
         (nearbyIds.has(r.id) ? 4 : 0) +
         (selected?.id === r.id ? 8 : 0);
@@ -107,9 +115,10 @@ export default function MapView({
       const isSelected = selected?.id === r.id;
       const isDimmed = hasFilter && !matchingIds.has(r.id);
       const isNearby = nearbyIds.has(r.id) && !isDimmed;
-      const isExternal = !r.verified;
+      const isExternal = !r.verified && !r.suggested;
+      const isSuggested = Boolean(r.suggested);
       const marker = L.marker([r.lat, r.lng], {
-        icon: createIcon(isSelected, isDimmed, isNearby, isExternal),
+        icon: createIcon(isSelected, isDimmed, isNearby, isExternal, isSuggested),
         title: r.name,
         zIndexOffset: isSelected ? 1000 : isNearby ? 500 : isDimmed ? -100 : 0,
       });

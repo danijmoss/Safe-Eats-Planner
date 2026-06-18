@@ -9,6 +9,8 @@ import DetailsSheet from "@/components/safeeats/DetailsSheet";
 import FilterBar, { AllergenKey } from "@/components/safeeats/FilterBar";
 import SearchBar from "@/components/safeeats/SearchBar";
 import ProfileModal from "@/components/safeeats/ProfileModal";
+import SuggestModal from "@/components/safeeats/SuggestModal";
+import { Plus } from "lucide-react";
 
 const queryClient = new QueryClient();
 const LOCAL_RESTAURANTS = getRestaurants();
@@ -41,12 +43,14 @@ function SafeEatsApp() {
     return r ? { lat: r.lat, lng: r.lng, zoom: 16 } : null;
   });
   const [extraRestaurants, setExtraRestaurants] = useState<Restaurant[]>([]);
+  const [suggestions, setSuggestions] = useState<Restaurant[]>([]);
   const [showProfile, setShowProfile] = useState(false);
+  const [showSuggest, setShowSuggest] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const restaurants = useMemo(
-    () => [...LOCAL_RESTAURANTS, ...extraRestaurants],
-    [extraRestaurants]
+    () => [...LOCAL_RESTAURANTS, ...suggestions, ...extraRestaurants],
+    [extraRestaurants, suggestions]
   );
 
   useEffect(() => {
@@ -54,15 +58,22 @@ function SafeEatsApp() {
   }, [activeFilters]);
 
   useEffect(() => {
+    fetch("/api/suggestions")
+      .then((r) => r.json())
+      .then((data: { id: string; name: string; address: string; lat: number; lng: number; blurb: string; allergens: Restaurant["allergens"] }[]) => {
+        setSuggestions(data.map((s) => ({ ...s, verified: false, suggested: true })));
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (!focusLocation) return;
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
-
     fetchNearbyRestaurants(focusLocation.lat, focusLocation.lng, LOCAL_RESTAURANTS, ctrl.signal)
       .then((results) => { if (!ctrl.signal.aborted) setExtraRestaurants(results); })
       .catch(() => {});
-
     return () => ctrl.abort();
   }, [focusLocation]);
 
@@ -85,11 +96,19 @@ function SafeEatsApp() {
 
   const handleClearAll = useCallback(() => setActiveFilters(new Set()), []);
 
+  const handleSuggestionSubmitted = useCallback((restaurant: Restaurant) => {
+    setSuggestions((prev) => [...prev, restaurant]);
+    setSelected(restaurant);
+  }, []);
+
   const matchingIds = useMemo<Set<string>>(() => {
     if (activeFilters.size === 0) return new Set(restaurants.map((r) => r.id));
     return new Set(
       restaurants
-        .filter((r) => r.verified && [...activeFilters].every((k) => r.allergens[k] === true))
+        .filter((r) => {
+          if (!r.verified && !r.suggested) return false;
+          return [...activeFilters].every((k) => r.allergens[k] === true);
+        })
         .map((r) => r.id)
     );
   }, [activeFilters, restaurants]);
@@ -122,6 +141,16 @@ function SafeEatsApp() {
           onSelect={handleSelectRestaurant}
         />
       </div>
+
+      <button
+        onClick={() => setShowSuggest(true)}
+        className="absolute bottom-36 left-3 z-[1000] flex items-center gap-1.5 bg-violet-500 text-white rounded-xl shadow-lg px-3 py-2.5 hover:bg-violet-600 active:scale-95 transition-all border border-violet-600"
+        aria-label="Suggest a restaurant"
+      >
+        <Plus className="w-4 h-4" />
+        <span className="text-xs font-bold">Suggest</span>
+      </button>
+
       <FilterBar
         active={activeFilters}
         onToggle={handleToggleFilter}
@@ -135,6 +164,11 @@ function SafeEatsApp() {
         active={activeFilters}
         onToggle={handleToggleFilter}
         onClearAll={handleClearAll}
+      />
+      <SuggestModal
+        isOpen={showSuggest}
+        onClose={() => setShowSuggest(false)}
+        onSubmitted={handleSuggestionSubmitted}
       />
     </div>
   );
