@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Restaurant } from "@/lib/restaurants";
 import AllergenRow from "./AllergenRow";
 import { AllergenKey } from "./FilterBar";
-import { X, MapPin, Share2, Check, AlertCircle, ThumbsUp, ThumbsDown, Users, Flag, Navigation } from "lucide-react";
+import { X, MapPin, Share2, Check, AlertCircle, ThumbsUp, ThumbsDown, Users, Flag, Navigation, ExternalLink } from "lucide-react";
 import { haversineMeters } from "@/lib/distance";
 
 interface Tally { accurate: number; inaccurate: number; total: number }
@@ -233,6 +233,19 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies, userLoc
                     </div>
                   )}
                 </div>
+                <a
+                  href={
+                    userLocation
+                      ? `https://www.google.com/maps/dir/${userLocation.lat},${userLocation.lng}/${restaurant.lat},${restaurant.lng}`
+                      : `https://www.google.com/maps/dir//${restaurant.lat},${restaurant.lng}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 hover:text-sky-700 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Get directions
+                </a>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {restaurant.verified && (

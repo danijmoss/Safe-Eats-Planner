@@ -163,6 +163,7 @@ function SafeEatsApp() {
           nearbyIds={nearbyIds}
           selected={selected}
           focusLocation={focusLocation}
+          userLocation={userLocation}
           onSelect={handleSelectRestaurant}
           onMapMove={handleMapMove}
           onLocate={handleLocate}

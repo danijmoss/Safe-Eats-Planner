@@ -69,16 +69,18 @@ interface MapViewProps {
   nearbyIds: Set<string>;
   selected: Restaurant | null;
   focusLocation: FocusLocation | null;
+  userLocation: { lat: number; lng: number } | null;
   onSelect: (restaurant: Restaurant) => void;
   onMapMove: (lat: number, lng: number) => void;
   onLocate: (lat: number, lng: number) => void;
 }
 
 export default function MapView({
-  restaurants, matchingIds, hasFilter, nearbyIds, selected, focusLocation, onSelect, onMapMove, onLocate,
+  restaurants, matchingIds, hasFilter, nearbyIds, selected, focusLocation, userLocation, onSelect, onMapMove, onLocate,
 }: MapViewProps) {
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
+  const userMarkerRef = useRef<L.Marker | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const onMapMoveRef = useRef(onMapMove);
   const onLocateRef = useRef(onLocate);
@@ -139,6 +141,19 @@ export default function MapView({
       markersRef.current.set(r.id, marker);
     });
   }, [restaurants, matchingIds, hasFilter, nearbyIds, selected, onSelect]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (userMarkerRef.current) { userMarkerRef.current.remove(); userMarkerRef.current = null; }
+    if (!map || !userLocation) return;
+    const icon = L.divIcon({
+      html: `<div class="se-user-marker"><div class="se-user-pulse-ring"></div><div class="se-user-pulse-ring se-user-pulse-ring-delay"></div><div class="se-user-dot"></div></div>`,
+      className: "",
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
+    });
+    userMarkerRef.current = L.marker([userLocation.lat, userLocation.lng], { icon, zIndexOffset: 2000, title: "You are here" }).addTo(map);
+  }, [userLocation]);
 
   useEffect(() => {
     const map = mapRef.current;
