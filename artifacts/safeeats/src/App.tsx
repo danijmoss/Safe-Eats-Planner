@@ -50,6 +50,8 @@ function SafeEatsApp() {
   const [showSuggest, setShowSuggest] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const moveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastFetchCenterRef = useRef<{ lat: number; lng: number } | null>(null);
+  const MIN_MOVE_METERS = 400;
 
   const restaurants = useMemo(
     () => [...LOCAL_RESTAURANTS, ...suggestions, ...extraRestaurants],
@@ -69,22 +71,21 @@ function SafeEatsApp() {
       .catch(() => {});
   }, []);
 
-  const triggerOverpassFetch = useCallback((lat: number, lng: number) => {
-    abortRef.current?.abort();
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-    setExtraRestaurants([]);
-    fetchNearbyRestaurants(lat, lng, LOCAL_RESTAURANTS, ctrl.signal)
-      .then((results) => { if (!ctrl.signal.aborted) setExtraRestaurants(results); })
-      .catch(() => {});
-  }, []);
-
   const handleMapMove = useCallback((lat: number, lng: number) => {
+    const last = lastFetchCenterRef.current;
+    if (last && haversineMeters(last.lat, last.lng, lat, lng) < MIN_MOVE_METERS) return;
+
     if (moveTimerRef.current) clearTimeout(moveTimerRef.current);
     moveTimerRef.current = setTimeout(() => {
-      triggerOverpassFetch(lat, lng);
+      lastFetchCenterRef.current = { lat, lng };
+      abortRef.current?.abort();
+      const ctrl = new AbortController();
+      abortRef.current = ctrl;
+      fetchNearbyRestaurants(lat, lng, LOCAL_RESTAURANTS, ctrl.signal)
+        .then((results) => { if (!ctrl.signal.aborted) setExtraRestaurants(results); })
+        .catch(() => {});
     }, MOVE_DEBOUNCE_MS);
-  }, [triggerOverpassFetch]);
+  }, [MIN_MOVE_METERS]);
 
   const handleSelectRestaurant = useCallback((r: Restaurant) => setSelected(r), []);
   const handleClose = useCallback(() => setSelected(null), []);
