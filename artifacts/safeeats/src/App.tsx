@@ -10,6 +10,7 @@ import FilterBar, { AllergenKey } from "@/components/safeeats/FilterBar";
 import SearchBar from "@/components/safeeats/SearchBar";
 import ProfileModal from "@/components/safeeats/ProfileModal";
 import SuggestModal from "@/components/safeeats/SuggestModal";
+import MapLegend from "@/components/safeeats/MapLegend";
 import { Plus } from "lucide-react";
 
 const queryClient = new QueryClient();
@@ -141,6 +142,8 @@ function SafeEatsApp() {
           onSelect={handleSelectRestaurant}
         />
       </div>
+
+      <MapLegend />
 
       <button
         onClick={() => setShowSuggest(true)}
