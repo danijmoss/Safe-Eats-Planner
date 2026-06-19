@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Restaurant } from "@/lib/restaurants";
 import AllergenRow from "./AllergenRow";
 import { AllergenKey } from "./FilterBar";
-import { X, MapPin, Share2, Check, AlertCircle, ThumbsUp, ThumbsDown, Users, Flag } from "lucide-react";
+import { X, MapPin, Share2, Check, AlertCircle, ThumbsUp, ThumbsDown, Users, Flag, Navigation } from "lucide-react";
+import { haversineMeters } from "@/lib/distance";
 
 interface Tally { accurate: number; inaccurate: number; total: number }
 type Vote = "accurate" | "inaccurate";
@@ -23,6 +24,12 @@ function markReported(id: string) {
   try { localStorage.setItem(REPORTED_KEY(id), "1"); } catch {}
 }
 
+function formatDistance(meters: number): string {
+  const miles = meters / 1609.34;
+  if (miles < 0.1) return "< 0.1 mi";
+  return `${miles.toFixed(1)} mi`;
+}
+
 const REPORT_REASONS = [
   "Allergen info is incorrect",
   "Restaurant is permanently closed",
@@ -35,6 +42,7 @@ interface DetailsSheetProps {
   restaurant: Restaurant | null;
   onClose: () => void;
   myAllergies: Set<AllergenKey>;
+  userLocation?: { lat: number; lng: number } | null;
 }
 
 function ReportSection({ restaurantId }: { restaurantId: string }) {
@@ -112,7 +120,7 @@ function ReportSection({ restaurantId }: { restaurantId: string }) {
   );
 }
 
-export default function DetailsSheet({ restaurant, onClose, myAllergies }: DetailsSheetProps) {
+export default function DetailsSheet({ restaurant, onClose, myAllergies, userLocation }: DetailsSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const startY = useRef<number | null>(null);
   const [copied, setCopied] = useState(false);
@@ -179,6 +187,11 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies }: Detai
   const isSuggested = Boolean(restaurant?.suggested);
   const isOSM = restaurant && !restaurant.verified && !isSuggested;
 
+  const distanceMeters =
+    restaurant && userLocation
+      ? haversineMeters(userLocation.lat, userLocation.lng, restaurant.lat, restaurant.lng)
+      : null;
+
   return (
     <>
       <div
@@ -208,9 +221,17 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies }: Detai
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-1 mt-1">
-                  <MapPin className="w-3.5 h-3.5 text-sage-500 shrink-0" />
-                  <p className="text-xs text-slate-500 leading-snug">{restaurant.address}</p>
+                <div className="flex items-center gap-3 mt-1 flex-wrap">
+                  <div className="flex items-center gap-1">
+                    <MapPin className="w-3.5 h-3.5 text-sage-500 shrink-0" />
+                    <p className="text-xs text-slate-500 leading-snug">{restaurant.address}</p>
+                  </div>
+                  {distanceMeters !== null && (
+                    <div className="flex items-center gap-1 bg-sage-50 border border-sage-200 rounded-full px-2 py-0.5">
+                      <Navigation className="w-3 h-3 text-sage-500 shrink-0" />
+                      <span className="text-[11px] font-semibold text-sage-700">{formatDistance(distanceMeters)} away</span>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">

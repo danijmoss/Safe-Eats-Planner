@@ -71,16 +71,19 @@ interface MapViewProps {
   focusLocation: FocusLocation | null;
   onSelect: (restaurant: Restaurant) => void;
   onMapMove: (lat: number, lng: number) => void;
+  onLocate: (lat: number, lng: number) => void;
 }
 
 export default function MapView({
-  restaurants, matchingIds, hasFilter, nearbyIds, selected, focusLocation, onSelect, onMapMove,
+  restaurants, matchingIds, hasFilter, nearbyIds, selected, focusLocation, onSelect, onMapMove, onLocate,
 }: MapViewProps) {
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
   const containerRef = useRef<HTMLDivElement>(null);
   const onMapMoveRef = useRef(onMapMove);
+  const onLocateRef = useRef(onLocate);
   useEffect(() => { onMapMoveRef.current = onMapMove; }, [onMapMove]);
+  useEffect(() => { onLocateRef.current = onLocate; }, [onLocate]);
 
   useEffect(() => {
     if (mapRef.current || !containerRef.current) return;
@@ -153,7 +156,11 @@ export default function MapView({
     const map = mapRef.current;
     if (!map) return;
     navigator.geolocation.getCurrentPosition(
-      (pos) => map.flyTo([pos.coords.latitude, pos.coords.longitude], 15, { animate: true, duration: 1 }),
+      (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        map.flyTo([lat, lng], 15, { animate: true, duration: 1 });
+        onLocateRef.current(lat, lng);
+      },
       () => map.flyTo(RICHMOND_CENTER, ZOOM, { animate: true, duration: 0.8 })
     );
   }
