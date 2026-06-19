@@ -16,6 +16,7 @@ import { Plus } from "lucide-react";
 const queryClient = new QueryClient();
 const LOCAL_RESTAURANTS = getRestaurants();
 const STORAGE_KEY = "safeeats_profile";
+const MOVE_DEBOUNCE_MS = 1000;
 
 function loadProfile(): Set<AllergenKey> {
   try {
@@ -48,6 +49,7 @@ function SafeEatsApp() {
   const [showProfile, setShowProfile] = useState(false);
   const [showSuggest, setShowSuggest] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const moveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const restaurants = useMemo(
     () => [...LOCAL_RESTAURANTS, ...suggestions, ...extraRestaurants],
@@ -67,23 +69,28 @@ function SafeEatsApp() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    if (!focusLocation) return;
+  const triggerOverpassFetch = useCallback((lat: number, lng: number) => {
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
-    fetchNearbyRestaurants(focusLocation.lat, focusLocation.lng, LOCAL_RESTAURANTS, ctrl.signal)
+    setExtraRestaurants([]);
+    fetchNearbyRestaurants(lat, lng, LOCAL_RESTAURANTS, ctrl.signal)
       .then((results) => { if (!ctrl.signal.aborted) setExtraRestaurants(results); })
       .catch(() => {});
-    return () => ctrl.abort();
-  }, [focusLocation]);
+  }, []);
+
+  const handleMapMove = useCallback((lat: number, lng: number) => {
+    if (moveTimerRef.current) clearTimeout(moveTimerRef.current);
+    moveTimerRef.current = setTimeout(() => {
+      triggerOverpassFetch(lat, lng);
+    }, MOVE_DEBOUNCE_MS);
+  }, [triggerOverpassFetch]);
 
   const handleSelectRestaurant = useCallback((r: Restaurant) => setSelected(r), []);
   const handleClose = useCallback(() => setSelected(null), []);
 
   const handleFlyTo = useCallback((lat: number, lng: number, zoom: number) => {
     setSelected(null);
-    setExtraRestaurants([]);
     setFocusLocation({ lat, lng, zoom });
   }, []);
 
@@ -140,6 +147,7 @@ function SafeEatsApp() {
           selected={selected}
           focusLocation={focusLocation}
           onSelect={handleSelectRestaurant}
+          onMapMove={handleMapMove}
         />
       </div>
 
