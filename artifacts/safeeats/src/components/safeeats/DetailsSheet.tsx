@@ -2,8 +2,15 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Restaurant } from "@/lib/restaurants";
 import AllergenRow from "./AllergenRow";
 import { AllergenKey } from "./FilterBar";
-import { X, MapPin, Share2, Check, AlertCircle, ThumbsUp, ThumbsDown, Users, Flag, Navigation, ExternalLink } from "lucide-react";
+import {
+  X, MapPin, Share2, Check, AlertCircle, ThumbsUp, ThumbsDown,
+  Users, Flag, Navigation, ExternalLink, Clock, ChevronDown, BookOpen,
+} from "lucide-react";
 import { haversineMeters } from "@/lib/distance";
+import {
+  WeeklyHours, isOpenNow, formatSlot, getTodayKey,
+  DAY_KEYS, DAY_SHORT, DAY_LABELS,
+} from "@/lib/hours";
 
 interface Tally { accurate: number; inaccurate: number; total: number }
 type Vote = "accurate" | "inaccurate";
@@ -38,14 +45,58 @@ const REPORT_REASONS = [
   "Other",
 ];
 
-interface DetailsSheetProps {
-  restaurant: Restaurant | null;
-  onClose: () => void;
-  myAllergies: Set<AllergenKey>;
-  userLocation?: { lat: number; lng: number } | null;
+function HoursSection({ hours }: { hours: WeeklyHours }) {
+  const [expanded, setExpanded] = useState(false);
+  const todayKey = getTodayKey();
+  const todaySlot = hours[todayKey];
+  const openStatus = isOpenNow(hours);
+
+  return (
+    <div className="mt-3 bg-slate-50 rounded-2xl px-4 py-3">
+      <button
+        onClick={() => setExpanded((v) => !v)}
+        className="w-full flex items-center justify-between gap-2"
+      >
+        <div className="flex items-center gap-2 flex-wrap">
+          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          {openStatus === true && (
+            <span className="text-xs font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">Open Now</span>
+          )}
+          {openStatus === false && (
+            <span className="text-xs font-bold text-red-500 bg-red-50 border border-red-200 rounded-full px-2 py-0.5">Closed</span>
+          )}
+          {openStatus === null && (
+            <span className="text-xs font-bold text-slate-400 bg-slate-100 rounded-full px-2 py-0.5">Closed Today</span>
+          )}
+          {todaySlot && (
+            <span className="text-xs text-slate-500">{formatSlot(todaySlot)}</span>
+          )}
+        </div>
+        <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />
+      </button>
+
+      {expanded && (
+        <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3">
+          {DAY_KEYS.map((day) => {
+            const slot = hours[day];
+            const isToday = day === todayKey;
+            return (
+              <div key={day} className={`flex items-center justify-between text-xs ${isToday ? "font-semibold text-slate-800" : "text-slate-500"}`}>
+                <span className={isToday ? "text-sage-600" : ""}>{DAY_LABELS[day].slice(0, 3)}{isToday ? " (today)" : ""}</span>
+                <span>{slot ? formatSlot(slot) : <span className="text-slate-300">Closed</span>}</span>
+              </div>
+            );
+          })}
+          <p className="text-[10px] text-slate-300 pt-1">Hours may vary — confirm with the restaurant.</p>
+        </div>
+      )}
+    </div>
+  );
 }
 
-function ReportSection({ restaurantId }: { restaurantId: string }) {
+interface ReportSectionProps { restaurantId: string }
+
+function ReportSection({ restaurantId }: ReportSectionProps) {
   const [expanded, setExpanded] = useState(false);
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -120,6 +171,13 @@ function ReportSection({ restaurantId }: { restaurantId: string }) {
   );
 }
 
+interface DetailsSheetProps {
+  restaurant: Restaurant | null;
+  onClose: () => void;
+  myAllergies: Set<AllergenKey>;
+  userLocation?: { lat: number; lng: number } | null;
+}
+
 export default function DetailsSheet({ restaurant, onClose, myAllergies, userLocation }: DetailsSheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const startY = useRef<number | null>(null);
@@ -192,6 +250,10 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies, userLoc
       ? haversineMeters(userLocation.lat, userLocation.lng, restaurant.lat, restaurant.lng)
       : null;
 
+  const directionsUrl = userLocation
+    ? `https://www.google.com/maps/dir/${userLocation.lat},${userLocation.lng}/${restaurant?.lat},${restaurant?.lng}`
+    : `https://www.google.com/maps/dir//${restaurant?.lat},${restaurant?.lng}`;
+
   return (
     <>
       <div
@@ -208,6 +270,7 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies, userLoc
 
         {restaurant && (
           <div className="px-6 pb-8 pt-3 max-h-[80vh] overflow-y-auto">
+            {/* Header row */}
             <div className="flex items-start justify-between mb-1">
               <div className="flex-1 pr-2">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -221,6 +284,8 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies, userLoc
                     </span>
                   )}
                 </div>
+
+                {/* Address + distance */}
                 <div className="flex items-center gap-3 mt-1 flex-wrap">
                   <div className="flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-sage-500 shrink-0" />
@@ -233,20 +298,33 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies, userLoc
                     </div>
                   )}
                 </div>
-                <a
-                  href={
-                    userLocation
-                      ? `https://www.google.com/maps/dir/${userLocation.lat},${userLocation.lng}/${restaurant.lat},${restaurant.lng}`
-                      : `https://www.google.com/maps/dir//${restaurant.lat},${restaurant.lng}`
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 hover:text-sky-700 transition-colors"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  Get directions
-                </a>
+
+                {/* Action links row */}
+                <div className="flex items-center gap-4 mt-2 flex-wrap">
+                  <a
+                    href={directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-600 hover:text-sky-700 transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Get directions
+                  </a>
+                  {restaurant.menuUrl && (
+                    <a
+                      href={restaurant.menuUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-600 hover:text-violet-700 transition-colors"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                      View menu
+                    </a>
+                  )}
+                </div>
               </div>
+
+              {/* Share + close */}
               <div className="flex items-center gap-2 shrink-0">
                 {restaurant.verified && (
                   <button
@@ -264,10 +342,15 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies, userLoc
               </div>
             </div>
 
+            {/* Hours */}
+            {restaurant.hours && <HoursSection hours={restaurant.hours} />}
+
+            {/* Blurb */}
             {restaurant.blurb && (
               <p className="text-sm text-slate-600 leading-relaxed mt-3 mb-4">{restaurant.blurb}</p>
             )}
 
+            {/* OSM notice / allergen section */}
             {isOSM ? (
               <div className="bg-sky-50 border border-sky-200 rounded-2xl p-4 flex gap-3">
                 <AlertCircle className="w-5 h-5 text-sky-500 shrink-0 mt-0.5" />

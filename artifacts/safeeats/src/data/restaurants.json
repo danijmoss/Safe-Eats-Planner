@@ -6,7 +6,16 @@
     "lat": 37.5484,
     "lng": -77.4234,
     "blurb": "A fan-favorite neighborhood bistro with a seasonal menu. Staff are allergy-aware and happy to accommodate.",
-    "allergens": { "gluten": false, "dairy": true, "nuts": true, "shellfish": true, "soy": true, "onion": false, "garlic": false }
+    "allergens": { "gluten": false, "dairy": true, "nuts": true, "shellfish": true, "soy": true, "onion": false, "garlic": false },
+    "hours": {
+      "tue": "17:00-22:00",
+      "wed": "17:00-22:00",
+      "thu": "17:00-22:00",
+      "fri": "17:00-23:00",
+      "sat": "17:00-23:00",
+      "sun": "17:00-21:00"
+    },
+    "menuUrl": "https://www.therooseveltrichmond.com/menus"
   },
   {
     "id": "2",
@@ -15,7 +24,17 @@
     "lat": 37.5407,
     "lng": -77.4346,
     "blurb": "Farm-to-table seafood with a commitment to responsible sourcing. Gluten-free options prominently marked.",
-    "allergens": { "gluten": true, "dairy": true, "nuts": true, "shellfish": false, "soy": true, "onion": false, "garlic": false }
+    "allergens": { "gluten": true, "dairy": true, "nuts": true, "shellfish": false, "soy": true, "onion": false, "garlic": false },
+    "hours": {
+      "mon": "11:30-22:00",
+      "tue": "11:30-22:00",
+      "wed": "11:30-22:00",
+      "thu": "11:30-22:00",
+      "fri": "11:30-23:00",
+      "sat": "11:30-23:00",
+      "sun": "11:30-21:00"
+    },
+    "menuUrl": "https://www.rroysterbar.com/menus"
   },
   {
     "id": "3",
@@ -24,7 +43,16 @@
     "lat": 37.5527,
     "lng": -77.4783,
     "blurb": "Wine-focused dining with a rotating small-plates menu. Excellent nut-free and dairy-free choices available.",
-    "allergens": { "gluten": false, "dairy": false, "nuts": true, "shellfish": true, "soy": true, "onion": true, "garlic": true }
+    "allergens": { "gluten": false, "dairy": false, "nuts": true, "shellfish": true, "soy": true, "onion": true, "garlic": true },
+    "hours": {
+      "tue": "16:00-23:00",
+      "wed": "16:00-23:00",
+      "thu": "16:00-23:00",
+      "fri": "14:00-00:00",
+      "sat": "14:00-00:00",
+      "sun": "14:00-22:00"
+    },
+    "menuUrl": "https://www.seccowinebar.com/menu"
   },
   {
     "id": "4",
@@ -33,7 +61,16 @@
     "lat": 37.5399,
     "lng": -77.4359,
     "blurb": "A Richmond institution serving classic Jewish-American deli fare. Ask your server about allergen modifications.",
-    "allergens": { "gluten": false, "dairy": false, "nuts": false, "shellfish": true, "soy": false, "onion": false, "garlic": false }
+    "allergens": { "gluten": false, "dairy": false, "nuts": false, "shellfish": true, "soy": false, "onion": false, "garlic": false },
+    "hours": {
+      "tue": "08:00-15:00",
+      "wed": "08:00-15:00",
+      "thu": "08:00-15:00",
+      "fri": "08:00-15:00",
+      "sat": "09:00-15:00",
+      "sun": "09:00-15:00"
+    },
+    "menuUrl": "https://www.perlysrichmond.com/menu"
   },
   {
     "id": "5",
@@ -42,7 +79,16 @@
     "lat": 37.5518,
     "lng": -77.4628,
     "blurb": "Theatrical and inventive, this beloved spot offers vegan and gluten-free menus on request.",
-    "allergens": { "gluten": true, "dairy": true, "nuts": false, "shellfish": true, "soy": false, "onion": true, "garlic": false }
+    "allergens": { "gluten": true, "dairy": true, "nuts": false, "shellfish": true, "soy": false, "onion": true, "garlic": false },
+    "hours": {
+      "tue": "17:30-22:30",
+      "wed": "17:30-22:30",
+      "thu": "17:30-22:30",
+      "fri": "17:30-23:00",
+      "sat": "17:30-23:00",
+      "sun": "17:30-21:30"
+    },
+    "menuUrl": "https://www.lopossum.com/menus"
   },
   {
     "id": "6",
@@ -51,7 +97,17 @@
     "lat": 37.5013,
     "lng": -77.5603,
     "blurb": "Alpine-inspired cuisine with an extensive menu. Soy-free and shellfish-free dishes always available.",
-    "allergens": { "gluten": false, "dairy": false, "nuts": false, "shellfish": true, "soy": true, "onion": false, "garlic": false }
+    "allergens": { "gluten": false, "dairy": false, "nuts": false, "shellfish": true, "soy": true, "onion": false, "garlic": false },
+    "hours": {
+      "mon": "17:00-22:00",
+      "tue": "17:00-22:00",
+      "wed": "17:00-22:00",
+      "thu": "17:00-22:00",
+      "fri": "17:00-23:00",
+      "sat": "17:00-23:00",
+      "sun": "17:00-21:00"
+    },
+    "menuUrl": "https://www.brennerpassrva.com/menus"
   },
   {
     "id": "7",
@@ -60,7 +116,15 @@
     "lat": 37.5607,
     "lng": -77.4779,
     "blurb": "Award-winning craft BBQ that is naturally gluten-free and nut-free. A paradise for allergy-conscious meat lovers.",
-    "allergens": { "gluten": true, "dairy": true, "nuts": true, "shellfish": true, "soy": false, "onion": true, "garlic": true }
+    "allergens": { "gluten": true, "dairy": true, "nuts": true, "shellfish": true, "soy": false, "onion": true, "garlic": true },
+    "hours": {
+      "wed": "11:00-21:00",
+      "thu": "11:00-21:00",
+      "fri": "11:00-21:00",
+      "sat": "11:00-21:00",
+      "sun": "11:00-19:00"
+    },
+    "menuUrl": "https://www.zzqrva.com/menu"
   },
   {
     "id": "8",
@@ -69,6 +133,16 @@
     "lat": 37.5175,
     "lng": -77.4419,
     "blurb": "A funky South American and Cuban-inspired spot with plenty of dairy-free and shellfish-free menu items.",
-    "allergens": { "gluten": false, "dairy": true, "nuts": true, "shellfish": true, "soy": true, "onion": false, "garlic": false }
+    "allergens": { "gluten": false, "dairy": true, "nuts": true, "shellfish": true, "soy": true, "onion": false, "garlic": false },
+    "hours": {
+      "mon": "11:00-22:00",
+      "tue": "11:00-22:00",
+      "wed": "11:00-22:00",
+      "thu": "11:00-22:00",
+      "fri": "11:00-23:00",
+      "sat": "11:00-23:00",
+      "sun": "12:00-21:00"
+    },
+    "menuUrl": "https://www.cobracabana.com/menu"
   }
 ]

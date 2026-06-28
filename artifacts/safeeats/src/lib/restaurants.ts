@@ -1,4 +1,5 @@
 import data from "../data/restaurants.json";
+import { WeeklyHours } from "./hours";
 
 export interface Allergens {
   gluten: boolean;
@@ -20,6 +21,8 @@ export interface Restaurant {
   allergens: Allergens;
   verified: boolean;
   suggested?: boolean;
+  hours?: WeeklyHours;
+  menuUrl?: string;
 }
 
 export function getRestaurants(): Restaurant[] {
