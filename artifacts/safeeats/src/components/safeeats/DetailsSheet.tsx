@@ -509,16 +509,6 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies, userLoc
                 <div className="bg-slate-50 rounded-2xl p-4">
                   <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Allergen Safety</p>
                   <AllergenRow allergens={restaurant.allergens} myAllergies={myAllergies} />
-                  <div className="flex items-center justify-center gap-5 mt-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded-lg bg-sage-100 border-2 border-sage-300 shrink-0" />
-                      <span className="text-xs font-semibold text-slate-600">Safe / free of allergen</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded-lg bg-slate-100 border-2 border-slate-200 shrink-0" />
-                      <span className="text-xs font-semibold text-slate-600">Contains or unknown</span>
-                    </div>
-                  </div>
                 </div>
 
                 {restaurant.verified && (
