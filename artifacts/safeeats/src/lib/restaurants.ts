@@ -23,6 +23,8 @@ export interface Restaurant {
   suggested?: boolean;
   hours?: WeeklyHours;
   menuUrl?: string;
+  websiteUrl?: string;
+  imageUrl?: string;
 }
 
 export function getRestaurants(): Restaurant[] {

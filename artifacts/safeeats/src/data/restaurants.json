@@ -15,7 +15,9 @@
       "sat": "17:00-23:00",
       "sun": "17:00-21:00"
     },
-    "menuUrl": "https://www.therooseveltrichmond.com/menus"
+    "websiteUrl": "https://www.therooseveltrichmond.com",
+    "menuUrl": "https://www.therooseveltrichmond.com/menus",
+    "imageUrl": "https://www.southernliving.com/thmb/LFcv_OLg3xwUJiDOBVbSWZZq5hQ=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/bos-the-roosevelt-01-exterior-day-1-8ffac0a1b66c4c849e5986377528eca2.jpg"
   },
   {
     "id": "2",
@@ -34,7 +36,9 @@
       "sat": "11:30-23:00",
       "sun": "11:30-21:00"
     },
-    "menuUrl": "https://www.rroysterbar.com/menus"
+    "websiteUrl": "https://www.rroysterbar.com",
+    "menuUrl": "https://www.rroysterbar.com/menus",
+    "imageUrl": "https://www.mcmillanpazdansmith.com/wp-content/uploads/slider41/rappahannock-oyster-bar-4.jpg"
   },
   {
     "id": "3",
@@ -52,7 +56,9 @@
       "sat": "14:00-00:00",
       "sun": "14:00-22:00"
     },
-    "menuUrl": "https://www.seccowinebar.com/menu"
+    "websiteUrl": "https://www.seccowinebar.com",
+    "menuUrl": "https://www.seccowinebar.com/menu",
+    "imageUrl": "https://s3-media0.fl.yelpcdn.com/bphoto/ibWepfR677uKpQr6sebPqg/l.jpg"
   },
   {
     "id": "4",
@@ -70,7 +76,9 @@
       "sat": "09:00-15:00",
       "sun": "09:00-15:00"
     },
-    "menuUrl": "https://www.perlysrichmond.com/menu"
+    "websiteUrl": "https://www.perlysrichmond.com",
+    "menuUrl": "https://www.perlysrichmond.com/menu",
+    "imageUrl": "https://nctriangledining.com/wp-content/uploads/2021/12/PerlysRVA-CounterDiners.jpg.webp"
   },
   {
     "id": "5",
@@ -88,7 +96,9 @@
       "sat": "17:30-23:00",
       "sun": "17:30-21:30"
     },
-    "menuUrl": "https://www.lopossum.com/menus"
+    "websiteUrl": "https://www.lopossum.com",
+    "menuUrl": "https://www.lopossum.com/menus",
+    "imageUrl": "https://images.squarespace-cdn.com/content/v1/53c7d015e4b026acf2ddabcd/1554054284611-C8XEMOKNBF2SKKV6AC1K/Exterior+of+Restaurant+at+Night.jpg"
   },
   {
     "id": "6",
@@ -107,7 +117,9 @@
       "sat": "17:00-23:00",
       "sun": "17:00-21:00"
     },
-    "menuUrl": "https://www.brennerpassrva.com/menus"
+    "websiteUrl": "https://www.brennerpassrva.com",
+    "menuUrl": "https://www.brennerpassrva.com/menus",
+    "imageUrl": "https://resizer.otstatic.com/v2/photos/xlarge/1/25899177.webp"
   },
   {
     "id": "7",
@@ -124,7 +136,9 @@
       "sat": "11:00-21:00",
       "sun": "11:00-19:00"
     },
-    "menuUrl": "https://www.zzqrva.com/menu"
+    "websiteUrl": "https://www.zzqrva.com",
+    "menuUrl": "https://www.zzqrva.com/menu",
+    "imageUrl": "https://s3-media0.fl.yelpcdn.com/bphoto/qDWdttg3eoon2lNnxfJj-g/l.jpg"
   },
   {
     "id": "8",
@@ -143,6 +157,8 @@
       "sat": "11:00-23:00",
       "sun": "12:00-21:00"
     },
-    "menuUrl": "https://www.cobracabana.com/menu"
+    "websiteUrl": "https://www.cobracabana.com",
+    "menuUrl": "https://www.cobracabana.com/menu",
+    "imageUrl": "https://s3-media0.fl.yelpcdn.com/bphoto/U9uRY7UJvpULrFy7mFJRJw/l.jpg"
   }
 ]

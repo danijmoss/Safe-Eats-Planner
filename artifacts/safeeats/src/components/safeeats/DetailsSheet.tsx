@@ -4,7 +4,7 @@ import AllergenRow from "./AllergenRow";
 import { AllergenKey } from "./FilterBar";
 import {
   X, MapPin, Share2, Check, AlertCircle, ThumbsUp, ThumbsDown,
-  Users, Flag, Navigation, ExternalLink, Clock, ChevronDown, BookOpen, Mail, Link,
+  Users, Flag, Navigation, ExternalLink, Clock, ChevronDown, BookOpen, Mail, Link, Globe,
 } from "lucide-react";
 import { haversineMeters } from "@/lib/distance";
 import {
@@ -326,7 +326,19 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies, userLoc
         </div>
 
         {restaurant && (
-          <div className="px-6 pb-8 pt-3 max-h-[80vh] overflow-y-auto">
+          <div className="pb-8 max-h-[80vh] overflow-y-auto">
+            {/* Restaurant photo */}
+            {restaurant.imageUrl && (
+              <div className="px-4 pb-3">
+                <img
+                  src={restaurant.imageUrl}
+                  alt={`${restaurant.name} exterior`}
+                  className="w-full h-40 object-cover rounded-2xl bg-slate-100"
+                  onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
+                />
+              </div>
+            )}
+            <div className="px-6 pt-1">
             {/* Header row */}
             <div className="flex items-start justify-between mb-1">
               <div className="flex-1 pr-2">
@@ -367,6 +379,17 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies, userLoc
                     <ExternalLink className="w-3.5 h-3.5" />
                     Get directions
                   </a>
+                  {restaurant.websiteUrl && (
+                    <a
+                      href={restaurant.websiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 hover:text-emerald-700 transition-colors"
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      Website
+                    </a>
+                  )}
                   {restaurant.menuUrl && (
                     <a
                       href={restaurant.menuUrl}
@@ -545,6 +568,7 @@ export default function DetailsSheet({ restaurant, onClose, myAllergies, userLoc
                 )}
               </>
             )}
+            </div>{/* end px-6 pt-1 */}
           </div>
         )}
       </div>
