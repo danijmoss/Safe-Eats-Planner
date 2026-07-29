@@ -146,32 +146,56 @@ function AllergenCell({
 }
 
 export default function AllergenRow({ allergens, myAllergies }: AllergenRowProps) {
-  const row1 = ALLERGENS.slice(0, 5);
-  const row2 = ALLERGENS.slice(5);
+  const safeItems = ALLERGENS.filter((item) => allergens[item.key]);
+  const unsafeItems = ALLERGENS.filter((item) => !allergens[item.key]);
 
   return (
-    <div className="flex flex-col gap-2 w-full">
-      <div className="flex items-start justify-between gap-1.5">
-        {row1.map((item) => (
-          <AllergenCell
-            key={item.key}
-            item={item}
-            safe={allergens[item.key]}
-            isMine={myAllergies?.has(item.key) ?? false}
-          />
-        ))}
-      </div>
+    <div className="flex flex-col gap-4 w-full">
+      {safeItems.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-2.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sage-600">
+              ✓ Free of
+            </span>
+            <div className="flex-1 h-px bg-sage-100" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {safeItems.map((item) => (
+              <AllergenCell
+                key={item.key}
+                item={item}
+                safe={true}
+                isMine={myAllergies?.has(item.key) ?? false}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
-      <div className="flex items-start justify-center gap-6">
-        {row2.map((item) => (
-          <AllergenCell
-            key={item.key}
-            item={item}
-            safe={allergens[item.key]}
-            isMine={myAllergies?.has(item.key) ?? false}
-          />
-        ))}
-      </div>
+      {unsafeItems.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-2.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Contains or unknown
+            </span>
+            <div className="flex-1 h-px bg-slate-100" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {unsafeItems.map((item) => (
+              <AllergenCell
+                key={item.key}
+                item={item}
+                safe={false}
+                isMine={myAllergies?.has(item.key) ?? false}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {safeItems.length === 0 && unsafeItems.length === 0 && (
+        <p className="text-xs text-slate-400 text-center py-2">No allergen data available</p>
+      )}
     </div>
   );
 }
