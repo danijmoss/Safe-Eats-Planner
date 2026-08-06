@@ -1,0 +1,332 @@
+import React, { useCallback, useRef, useState } from 'react';
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import MapView, { Marker } from 'react-native-maps';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
+import { useColors } from '@/hooks/useColors';
+import { useAllergies } from '@/context/AllergiesContext';
+import {
+  ALLERGEN_KEYS,
+  ALLERGEN_LABELS,
+  AllergenKey,
+  RESTAURANTS,
+  Restaurant,
+} from '@/data/restaurants';
+import RestaurantDetailSheet from '@/components/RestaurantDetailSheet';
+
+const RICHMOND_REGION = {
+  latitude: 37.5407,
+  longitude: -77.436,
+  latitudeDelta: 0.12,
+  longitudeDelta: 0.09,
+};
+
+export default function MapScreen() {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { myAllergies } = useAllergies();
+  const mapRef = useRef<MapView>(null);
+  const [selected, setSelected] = useState<Restaurant | null>(null);
+  const [activeFilters, setActiveFilters] = useState<Set<AllergenKey>>(new Set());
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+
+  const filtered = RESTAURANTS.filter(
+    (r) => activeFilters.size === 0 || [...activeFilters].every((f) => r.allergens[f]),
+  );
+
+  const toggleFilter = useCallback((key: AllergenKey) => {
+    setActiveFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }, []);
+
+  const handleLocateMe = useCallback(async () => {
+    if (locating) return;
+    setLocating(true);
+    try {
+      if (Platform.OS === 'web') {
+        await new Promise<void>((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+              setUserLocation(loc);
+              mapRef.current?.animateToRegion(
+                { latitude: loc.lat, longitude: loc.lng, latitudeDelta: 0.05, longitudeDelta: 0.04 },
+                800,
+              );
+              resolve();
+            },
+            reject,
+            { timeout: 8000 },
+          );
+        });
+      } else {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const Location = require('expo-location');
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          const pos = { lat: loc.coords.latitude, lng: loc.coords.longitude };
+          setUserLocation(pos);
+          mapRef.current?.animateToRegion(
+            { latitude: pos.lat, longitude: pos.lng, latitudeDelta: 0.05, longitudeDelta: 0.04 },
+            800,
+          );
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        }
+      }
+    } catch {}
+    setLocating(false);
+  }, [locating]);
+
+  const topPad = insets.top + (Platform.OS === 'web' ? 67 : 0);
+  const tabBarH = Platform.OS === 'web' ? 84 : 50 + insets.bottom;
+
+  return (
+    <View style={{ flex: 1 }}>
+      {/* Full-screen map */}
+      <MapView
+        ref={mapRef}
+        style={StyleSheet.absoluteFill}
+        initialRegion={RICHMOND_REGION}
+        showsUserLocation={false}
+        showsMyLocationButton={false}
+        showsCompass={false}
+      >
+        {filtered.map((r) => (
+          <Marker
+            key={r.id}
+            coordinate={{ latitude: r.lat, longitude: r.lng }}
+            tracksViewChanges={false}
+            onPress={() => {
+              setSelected(r);
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            }}
+          >
+            <RestaurantMarker
+              isSelected={selected?.id === r.id}
+              hasMyAllergen={[...myAllergies].some((k) => !r.allergens[k])}
+              primary={colors.primary}
+            />
+          </Marker>
+        ))}
+        {userLocation && (
+          <Marker coordinate={{ latitude: userLocation.lat, longitude: userLocation.lng }} anchor={{ x: 0.5, y: 0.5 }}>
+            <UserMarker />
+          </Marker>
+        )}
+      </MapView>
+
+      {/* Top header pill */}
+      <View
+        style={[
+          headerStyles.pill,
+          { top: topPad + 12, left: 16 },
+        ]}
+      >
+        <View style={[headerStyles.logoBubble, { backgroundColor: colors.primary }]}>
+          <Ionicons name="leaf" size={14} color="#fff" />
+        </View>
+        <Text style={headerStyles.logoText}>SafeEats</Text>
+        {activeFilters.size > 0 && (
+          <View style={[headerStyles.countBadge, { backgroundColor: colors.primary }]}>
+            <Text style={headerStyles.countText}>{filtered.length}</Text>
+          </View>
+        )}
+      </View>
+
+      {/* Locate Me FAB */}
+      <TouchableOpacity
+        style={[fabStyles.fab, { bottom: tabBarH + 76, right: 16 }]}
+        onPress={handleLocateMe}
+        activeOpacity={0.8}
+      >
+        <Ionicons name={locating ? 'locate-outline' : 'locate'} size={22} color={colors.primary} />
+      </TouchableOpacity>
+
+      {/* Filter chips */}
+      <View style={{ position: 'absolute', bottom: tabBarH + 10, left: 0, right: 0 }}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
+        >
+          {ALLERGEN_KEYS.map((k) => {
+            const active = activeFilters.has(k);
+            return (
+              <TouchableOpacity
+                key={k}
+                onPress={() => toggleFilter(k)}
+                style={[
+                  chipStyles.chip,
+                  active && { backgroundColor: colors.primary, borderColor: colors.primary },
+                ]}
+                activeOpacity={0.8}
+              >
+                <Text style={[chipStyles.chipText, active && { color: '#fff' }]}>
+                  {ALLERGEN_LABELS[k]}-free
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {/* Detail sheet */}
+      <RestaurantDetailSheet
+        restaurant={selected}
+        onClose={() => setSelected(null)}
+        myAllergies={myAllergies}
+        userLocation={userLocation}
+      />
+    </View>
+  );
+}
+
+function RestaurantMarker({
+  isSelected,
+  hasMyAllergen,
+  primary,
+}: {
+  isSelected: boolean;
+  hasMyAllergen: boolean;
+  primary: string;
+}) {
+  const size = isSelected ? 42 : 34;
+  const bg = hasMyAllergen ? '#f97316' : primary;
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: bg,
+        borderWidth: 2.5,
+        borderColor: '#fff',
+        alignItems: 'center',
+        justifyContent: 'center',
+        shadowColor: '#000',
+        shadowOpacity: 0.25,
+        shadowRadius: 4,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 5,
+      }}
+    >
+      <Ionicons name="restaurant" size={size * 0.43} color="#fff" />
+    </View>
+  );
+}
+
+function UserMarker() {
+  return (
+    <View
+      style={{
+        width: 20,
+        height: 20,
+        borderRadius: 10,
+        backgroundColor: '#ef4444',
+        borderWidth: 3,
+        borderColor: '#fff',
+        shadowColor: '#000',
+        shadowOpacity: 0.3,
+        shadowRadius: 4,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 5,
+      }}
+    />
+  );
+}
+
+const headerStyles = StyleSheet.create({
+  pill: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    backgroundColor: 'rgba(255,255,255,0.93)',
+    borderRadius: 24,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
+  },
+  logoBubble: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#252d38',
+    fontFamily: 'Inter_700Bold',
+  },
+  countBadge: {
+    borderRadius: 10,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  countText: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
+  },
+});
+
+const fabStyles = StyleSheet.create({
+  fab: {
+    position: 'absolute',
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 5,
+  },
+});
+
+const chipStyles = StyleSheet.create({
+  chip: {
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 1.5,
+    borderColor: 'rgba(74,153,104,0.4)',
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 2,
+  },
+  chipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#4a9968',
+    fontFamily: 'Inter_600SemiBold',
+  },
+});
