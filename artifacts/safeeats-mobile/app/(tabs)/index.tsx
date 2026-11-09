@@ -1,6 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
   Image,
+  Linking,
   Platform,
   ScrollView,
   StyleSheet,
@@ -39,6 +40,10 @@ export default function MapScreen() {
   const [activeFilters, setActiveFilters] = useState<Set<AllergenKey>>(new Set());
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
+  const [locationFeedback, setLocationFeedback] = useState<{
+    message: string;
+    showSettingsButton: boolean;
+  } | null>(null);
 
   const filtered = RESTAURANTS.filter(
     (r) => activeFilters.size === 0 || [...activeFilters].every((f) => r.allergens[f]),
@@ -57,41 +62,76 @@ export default function MapScreen() {
   const handleLocateMe = useCallback(async () => {
     if (locating) return;
     setLocating(true);
+    setLocationFeedback(null);
     try {
       if (Platform.OS === 'web') {
-        await new Promise<void>((resolve, reject) => {
+        const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
           navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-              setUserLocation(loc);
-              mapRef.current?.animateToRegion(
-                { latitude: loc.lat, longitude: loc.lng, latitudeDelta: 0.05, longitudeDelta: 0.04 },
-                800,
-              );
-              resolve();
-            },
+            resolve,
             reject,
             { timeout: 8000 },
           );
         });
+        const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setUserLocation(loc);
+        mapRef.current?.animateToRegion(
+          { latitude: loc.lat, longitude: loc.lng, latitudeDelta: 0.05, longitudeDelta: 0.04 },
+          800,
+        );
       } else {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const Location = require('expo-location');
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status === 'granted') {
-          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-          const pos = { lat: loc.coords.latitude, lng: loc.coords.longitude };
-          setUserLocation(pos);
-          mapRef.current?.animateToRegion(
-            { latitude: pos.lat, longitude: pos.lng, latitudeDelta: 0.05, longitudeDelta: 0.04 },
-            800,
-          );
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          setLocationFeedback({
+            message: canAskAgain
+              ? 'Allow location access to center the map, then tap Locate Me again.'
+              : 'Location access is off. Turn it on in device settings, then try again.',
+            showSettingsButton: !canAskAgain,
+          });
+          return;
         }
+
+        const loc = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        const pos = { lat: loc.coords.latitude, lng: loc.coords.longitude };
+        setUserLocation(pos);
+        mapRef.current?.animateToRegion(
+          { latitude: pos.lat, longitude: pos.lng, latitudeDelta: 0.05, longitudeDelta: 0.04 },
+          800,
+        );
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       }
-    } catch {}
-    setLocating(false);
+    } catch (error) {
+      const webPermissionDenied =
+        Platform.OS === 'web' &&
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === 1;
+
+      setLocationFeedback({
+        message: webPermissionDenied
+          ? 'Location access is blocked. Allow it in your browser settings, then try again.'
+          : 'Couldn’t get your location. Check that location services are on, then try again.',
+        showSettingsButton: false,
+      });
+    } finally {
+      setLocating(false);
+    }
   }, [locating]);
+
+  const openLocationSettings = useCallback(async () => {
+    try {
+      await Linking.openSettings();
+    } catch {
+      setLocationFeedback({
+        message: 'Open your device settings to enable location, then tap Locate Me again.',
+        showSettingsButton: false,
+      });
+    }
+  }, []);
 
   const topPad = insets.top + (Platform.OS === 'web' ? 67 : 0);
   const tabBarH = Platform.OS === 'web' ? 84 : 50 + insets.bottom;
@@ -152,11 +192,52 @@ export default function MapScreen() {
         )}
       </View>
 
+      {locationFeedback && (
+        <View
+          accessibilityLiveRegion="polite"
+          style={[
+            feedbackStyles.container,
+            {
+              top: topPad + 60,
+              left: 16,
+              right: 16,
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <Text
+            accessibilityRole="alert"
+            style={[feedbackStyles.message, { color: colors.foreground }]}
+          >
+            {locationFeedback.message}
+          </Text>
+          {locationFeedback.showSettingsButton && Platform.OS !== 'web' && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Open device settings"
+              onPress={openLocationSettings}
+              style={feedbackStyles.settingsButton}
+              testID="open-location-settings"
+            >
+              <Text style={[feedbackStyles.settingsText, { color: colors.primary }]}>
+                Open Settings
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
       {/* Locate Me FAB */}
       <TouchableOpacity
         style={[fabStyles.fab, { bottom: tabBarH + 76, right: 16 }]}
         onPress={handleLocateMe}
         activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={locating ? 'Finding your location' : 'Locate me'}
+        accessibilityHint="Centers the map on your current location"
+        accessibilityState={{ busy: locating }}
+        testID="locate-me"
       >
         <Ionicons name={locating ? 'locate-outline' : 'locate'} size={22} color={colors.primary} />
       </TouchableOpacity>
@@ -307,6 +388,38 @@ const fabStyles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 2 },
     elevation: 5,
+  },
+});
+
+const feedbackStyles = StyleSheet.create({
+  container: {
+    position: 'absolute',
+    zIndex: 2,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
+    gap: 8,
+  },
+  message: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontFamily: 'Inter_500Medium',
+  },
+  settingsButton: {
+    alignSelf: 'flex-start',
+    minHeight: 36,
+    justifyContent: 'center',
+  },
+  settingsText: {
+    fontSize: 14,
+    fontWeight: '700',
+    fontFamily: 'Inter_700Bold',
   },
 });
 
