@@ -49,7 +49,7 @@ export default function SuggestModal({ isOpen, onClose, onSubmitted }: SuggestMo
   const handleGeocode = useCallback(async () => {
     if (!addressInput.trim()) return;
     setGeocoding(true);
-    setGeocode(null);
+    setGeo(null);
     setGeocodeError(false);
     try {
       const res = await fetch(

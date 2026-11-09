@@ -18,7 +18,6 @@ interface Suggestion {
   submittedAt: string;
 }
 
-const ALLERGEN_KEYS = ["gluten", "dairy", "nuts", "shellfish", "soy", "onion", "garlic"];
 const store: Suggestion[] = [];
 
 router.get("/suggestions", (_req, res) => {
@@ -37,9 +36,16 @@ router.post("/suggestions", (req, res) => {
     res.status(400).json({ error: "allergens is required" }); return;
   }
 
-  const safeAllergens: Allergens = Object.fromEntries(
-    ALLERGEN_KEYS.map((k) => [k, Boolean((allergens as Record<string, unknown>)[k])])
-  ) as Allergens;
+  const submittedAllergens = allergens as Partial<Record<keyof Allergens, unknown>>;
+  const safeAllergens: Allergens = {
+    gluten: Boolean(submittedAllergens.gluten),
+    dairy: Boolean(submittedAllergens.dairy),
+    nuts: Boolean(submittedAllergens.nuts),
+    shellfish: Boolean(submittedAllergens.shellfish),
+    soy: Boolean(submittedAllergens.soy),
+    onion: Boolean(submittedAllergens.onion),
+    garlic: Boolean(submittedAllergens.garlic),
+  };
 
   const entry: Suggestion = {
     id: `sug_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
