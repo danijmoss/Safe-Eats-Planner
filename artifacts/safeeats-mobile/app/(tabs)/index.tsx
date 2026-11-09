@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
+  Alert,
   Image,
   Linking,
   Platform,
@@ -59,7 +60,7 @@ export default function MapScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }, []);
 
-  const handleLocateMe = useCallback(async () => {
+  const handleLocateMe = useCallback(async (continueAfterRationale = false) => {
     if (locating) return;
     setLocating(true);
     setLocationFeedback(null);
@@ -81,6 +82,24 @@ export default function MapScreen() {
       } else {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const Location = require('expo-location');
+        const currentPermission = await Location.getForegroundPermissionsAsync();
+        if (currentPermission.status === 'undetermined' && !continueAfterRationale) {
+          Alert.alert(
+            'Center the map on you?',
+            'SafeEats uses your location to center the map on your current area. You can keep browsing restaurants and filters if you choose not to share it.',
+            [
+              { text: 'Not now', style: 'cancel' },
+              {
+                text: 'Continue',
+                onPress: () => {
+                  void handleLocateMe(true);
+                },
+              },
+            ],
+            { cancelable: true },
+          );
+          return;
+        }
         const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted') {
           setLocationFeedback({
@@ -231,7 +250,9 @@ export default function MapScreen() {
       {/* Locate Me FAB */}
       <TouchableOpacity
         style={[fabStyles.fab, { bottom: tabBarH + 76, right: 16 }]}
-        onPress={handleLocateMe}
+        onPress={() => {
+          void handleLocateMe();
+        }}
         activeOpacity={0.8}
         accessibilityRole="button"
         accessibilityLabel={locating ? 'Finding your location' : 'Locate me'}
