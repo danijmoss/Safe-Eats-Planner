@@ -8,7 +8,7 @@ export default function Header({ onOpenProfile, profileCount }: HeaderProps) {
     <div className="absolute top-4 left-0 right-0 z-[1000] flex items-start justify-center px-4 pointer-events-none">
       <div className="bg-white/90 backdrop-blur-md rounded-2xl px-5 py-3 shadow-lg border border-sage-200 flex flex-col items-center gap-0.5 pointer-events-none">
         <div className="flex items-center gap-2">
-          <img src="/images/logo.png" alt="SafeEats logo" className="w-8 h-8 rounded-xl object-cover" />
+          <img src="/images/logo.png" alt="SafeEats logo" className="w-8 h-8 object-contain" />
           <span className="text-xl font-bold tracking-tight text-slate-800">SafeEats</span>
         </div>
         <p className="text-xs text-slate-500 font-medium">Find allergy-safe restaurants near you</p>

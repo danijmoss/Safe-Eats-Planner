@@ -1,3 +1,7 @@
-<svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="180" height="180" rx="36" fill="#FF3C00"/>
+<svg width="148" height="130" viewBox="0 0 148 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="148" height="130" rx="16" fill="#F7F9F7"/>
+  <rect x="21" y="10" width="107" height="107" rx="27" fill="#3D7A47"/>
+  <path d="M74 25L107 37V61C107 79 95 92 74 99C53 92 41 79 41 61V37L74 25Z" stroke="white" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M65 43V60M74 43V60M83 43V60M65 60C65 66 68 70 74 71V88" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M96 43C91 49 89 55 89 62V68H96V88H102V62C102 54 100 48 96 43Z" fill="white"/>
 </svg>

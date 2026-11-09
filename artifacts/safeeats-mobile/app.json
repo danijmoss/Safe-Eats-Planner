@@ -11,12 +11,17 @@
     "splash": {
       "image": "./assets/images/icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#f8faf8"
+      "backgroundColor": "#f7f9f7"
     },
     "ios": {
       "supportsTablet": false
     },
-    "android": {},
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#f7f9f7"
+      }
+    },
     "web": {
       "favicon": "./assets/images/icon.png"
     },

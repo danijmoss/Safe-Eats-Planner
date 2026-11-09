@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
+  Image,
   Platform,
   ScrollView,
   StyleSheet,
@@ -137,9 +138,12 @@ export default function MapScreen() {
           { top: topPad + 12, left: 16 },
         ]}
       >
-        <View style={[headerStyles.logoBubble, { backgroundColor: colors.primary }]}>
-          <Ionicons name="leaf" size={14} color="#fff" />
-        </View>
+        <Image
+          source={require('../../assets/images/logo.png')}
+          style={headerStyles.logoImage}
+          resizeMode="contain"
+          accessibilityLabel="SafeEats logo"
+        />
         <Text style={headerStyles.logoText}>SafeEats</Text>
         {activeFilters.size > 0 && (
           <View style={[headerStyles.countBadge, { backgroundColor: colors.primary }]}>
@@ -266,12 +270,9 @@ const headerStyles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 4,
   },
-  logoBubble: {
-    width: 24,
+  logoImage: {
+    width: 28,
     height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   logoText: {
     fontSize: 15,
