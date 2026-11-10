@@ -1,17 +1,22 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
+  Keyboard,
   Linking,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
@@ -35,9 +40,11 @@ const RICHMOND_REGION = {
 export default function MapScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { myAllergies } = useAllergies();
   const mapRef = useRef<MapView>(null);
   const [selected, setSelected] = useState<Restaurant | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [activeFilters, setActiveFilters] = useState<Set<AllergenKey>>(new Set());
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
@@ -46,9 +53,17 @@ export default function MapScreen() {
     showSettingsButton: boolean;
   } | null>(null);
 
-  const filtered = RESTAURANTS.filter(
-    (r) => activeFilters.size === 0 || [...activeFilters].every((f) => r.allergens[f]),
-  );
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filtered = RESTAURANTS.filter((restaurant) => {
+    const matchesFilters =
+      activeFilters.size === 0 ||
+      [...activeFilters].every((filter) => restaurant.allergens[filter]);
+    const matchesSearch =
+      !normalizedSearch ||
+      restaurant.name.toLowerCase().includes(normalizedSearch) ||
+      restaurant.address.toLowerCase().includes(normalizedSearch);
+    return matchesFilters && matchesSearch;
+  });
 
   const toggleFilter = useCallback((key: AllergenKey) => {
     setActiveFilters((prev) => {
@@ -156,6 +171,11 @@ export default function MapScreen() {
   const tabBarH = Platform.OS === 'web' ? 84 : 50 + insets.bottom;
 
   return (
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'web' ? undefined : 'padding'}
+      keyboardVerticalOffset={0}
+    >
     <View style={{ flex: 1 }}>
       {/* Full-screen map */}
       <MapView
@@ -204,10 +224,81 @@ export default function MapScreen() {
           accessibilityLabel="SafeEats logo"
         />
         <Text style={headerStyles.logoText}>SafeEats</Text>
-        {activeFilters.size > 0 && (
+        {(activeFilters.size > 0 || normalizedSearch.length > 0) && (
           <View style={[headerStyles.countBadge, { backgroundColor: colors.primary }]}>
             <Text style={headerStyles.countText}>{filtered.length}</Text>
           </View>
+        )}
+      </View>
+
+      {/* My Allergies shortcut */}
+      <TouchableOpacity
+        style={[
+          headerStyles.allergiesButton,
+          {
+            top: topPad + 12,
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          },
+        ]}
+        onPress={() => router.navigate('/allergies')}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={
+          myAllergies.size > 0
+            ? `My Allergies, ${myAllergies.size} selected`
+            : 'My Allergies'
+        }
+        testID="map-my-allergies"
+      >
+        <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary} />
+        <Text style={[headerStyles.allergiesText, { color: colors.foreground }]}>
+          My Allergies
+        </Text>
+        {myAllergies.size > 0 && (
+          <View style={[headerStyles.allergiesBadge, { backgroundColor: colors.primary }]}>
+            <Text style={headerStyles.countText}>{myAllergies.size}</Text>
+          </View>
+        )}
+      </TouchableOpacity>
+
+      {/* Restaurant search */}
+      <View
+        style={[
+          searchStyles.container,
+          {
+            top: topPad + 62,
+            left: 16,
+            right: 16,
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          },
+        ]}
+      >
+        <Ionicons name="search" size={19} color={colors.mutedForeground} />
+        <TextInput
+          style={[searchStyles.input, { color: colors.foreground }]}
+          placeholder="Search restaurants or addresses"
+          placeholderTextColor={colors.mutedForeground}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          onSubmitEditing={() => Keyboard.dismiss()}
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+          accessibilityLabel="Search restaurants"
+          testID="map-search-input"
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity
+            onPress={() => setSearchQuery('')}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Clear restaurant search"
+            testID="clear-map-search"
+          >
+            <Ionicons name="close-circle" size={19} color={colors.mutedForeground} />
+          </TouchableOpacity>
         )}
       </View>
 
@@ -217,7 +308,7 @@ export default function MapScreen() {
           style={[
             feedbackStyles.container,
             {
-              top: topPad + 60,
+              top: topPad + 118,
               left: 16,
               right: 16,
               backgroundColor: colors.card,
@@ -249,7 +340,15 @@ export default function MapScreen() {
 
       {/* Locate Me FAB */}
       <TouchableOpacity
-        style={[fabStyles.fab, { bottom: tabBarH + 76, right: 16 }]}
+        style={[
+          fabStyles.fab,
+          {
+            bottom: tabBarH + 76,
+            right: 16,
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          },
+        ]}
         onPress={() => {
           void handleLocateMe();
         }}
@@ -260,7 +359,12 @@ export default function MapScreen() {
         accessibilityState={{ busy: locating }}
         testID="locate-me"
       >
-        <Ionicons name={locating ? 'locate-outline' : 'locate'} size={22} color={colors.primary} />
+        {locating ? (
+          <ActivityIndicator size="small" color={colors.primary} />
+        ) : (
+          <Ionicons name="locate-outline" size={20} color={colors.primary} />
+        )}
+        <Text style={[fabStyles.label, { color: colors.primary }]}>Locate Me</Text>
       </TouchableOpacity>
 
       {/* Filter chips */}
@@ -299,6 +403,7 @@ export default function MapScreen() {
         userLocation={userLocation}
       />
     </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -393,22 +498,87 @@ const headerStyles = StyleSheet.create({
     fontWeight: '700',
     fontFamily: 'Inter_700Bold',
   },
+  allergiesButton: {
+    position: 'absolute',
+    right: 16,
+    zIndex: 5,
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderRadius: 22,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 5,
+  },
+  allergiesText: {
+    fontSize: 12,
+    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
+  },
+  allergiesBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
+
+const searchStyles = StyleSheet.create({
+  container: {
+    position: 'absolute',
+    zIndex: 5,
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOpacity: 0.14,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 6,
+  },
+  input: {
+    flex: 1,
+    height: '100%',
+    paddingVertical: 0,
+    fontSize: 14,
+    fontFamily: 'Inter_400Regular',
+  },
 });
 
 const fabStyles = StyleSheet.create({
   fab: {
     position: 'absolute',
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: '#fff',
+    minWidth: 122,
+    height: 48,
+    flexDirection: 'row',
+    gap: 8,
+    borderRadius: 24,
+    borderWidth: 1,
+    paddingHorizontal: 15,
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 5,
     shadowColor: '#000',
     shadowOpacity: 0.15,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 2 },
     elevation: 5,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
 });
 

@@ -42,6 +42,12 @@ function ClassicTabLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.mutedForeground,
         headerShown: false,
+        tabBarShowLabel: true,
+        tabBarLabelStyle: {
+          fontSize: 10,
+          fontWeight: '600',
+          fontFamily: 'Inter_600SemiBold',
+        },
         tabBarStyle: {
           position: 'absolute',
           backgroundColor: isIOS ? 'transparent' : colors.background,
@@ -69,6 +75,7 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: 'Map',
+          tabBarLabel: 'Map',
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="map" tintColor={color} size={24} />
@@ -81,6 +88,7 @@ function ClassicTabLayout() {
         name="restaurants"
         options={{
           title: 'Restaurants',
+          tabBarLabel: 'Restaurants',
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="fork.knife" tintColor={color} size={22} />
@@ -93,6 +101,7 @@ function ClassicTabLayout() {
         name="allergies"
         options={{
           title: 'My Allergies',
+          tabBarLabel: 'My Allergies',
           tabBarIcon: ({ color }) =>
             isIOS ? (
               <SymbolView name="person.crop.circle" tintColor={color} size={24} />
