@@ -7,10 +7,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useAllergies } from '@/context/AllergiesContext';
+import AppIcon, { type AppIconName } from '@/components/AppIcon';
 import {
   ALLERGEN_DESCRIPTIONS,
   ALLERGEN_KEYS,
@@ -18,14 +18,14 @@ import {
   AllergenKey,
 } from '@/data/restaurants';
 
-const ALLERGEN_ICONS: Record<AllergenKey, keyof typeof import('@expo/vector-icons').Ionicons.glyphMap> = {
-  gluten: 'leaf-outline',
-  dairy: 'water-outline',
-  nuts: 'ellipse-outline',
-  shellfish: 'fish-outline',
-  soy: 'nutrition-outline',
-  onion: 'layers-outline',
-  garlic: 'flower-outline',
+const ALLERGEN_ICONS: Record<AllergenKey, AppIconName> = {
+  gluten: 'leaf',
+  dairy: 'drop',
+  nuts: 'nut',
+  shellfish: 'fish',
+  soy: 'soy',
+  onion: 'layers',
+  garlic: 'flower',
 };
 
 export default function AllergiesScreen() {
@@ -45,7 +45,7 @@ export default function AllergiesScreen() {
       {/* Header */}
       <View style={s.header}>
         <View style={[s.iconRing, { backgroundColor: '#dff0e5' }]}>
-          <Ionicons name="shield-checkmark" size={30} color={colors.primary} />
+          <AppIcon name="shield" size={30} color={colors.primary} />
         </View>
         <Text style={s.title}>My Allergies</Text>
         <Text style={s.subtitle}>
@@ -68,8 +68,8 @@ export default function AllergiesScreen() {
                   { backgroundColor: on ? '#fff7ed' : colors.muted },
                 ]}
               >
-                <Ionicons
-                  name={on ? 'alert-circle' : ALLERGEN_ICONS[key]}
+                <AppIcon
+                  name={on ? 'warning' : ALLERGEN_ICONS[key]}
                   size={20}
                   color={on ? '#f97316' : colors.mutedForeground}
                 />
@@ -97,7 +97,7 @@ export default function AllergiesScreen() {
       {/* Info note */}
       {myAllergies.size > 0 ? (
         <View style={[s.note, { backgroundColor: '#f0faf4', borderColor: '#bfe0cb' }]}>
-          <Ionicons name="information-circle-outline" size={16} color={colors.primary} />
+          <AppIcon name="info" size={16} color={colors.primary} />
           <Text style={[s.noteText, { color: '#357a51' }]}>
             {myAllergies.size} allergen{myAllergies.size !== 1 ? 's' : ''} selected.
             Map markers turn orange for restaurants that contain{' '}
@@ -106,7 +106,7 @@ export default function AllergiesScreen() {
         </View>
       ) : (
         <View style={[s.note, { backgroundColor: colors.muted, borderColor: colors.border }]}>
-          <Ionicons name="information-circle-outline" size={16} color={colors.mutedForeground} />
+          <AppIcon name="info" size={16} color={colors.mutedForeground} />
           <Text style={[s.noteText, { color: colors.mutedForeground }]}>
             No allergens selected. Toggle the ones you need to avoid above.
           </Text>

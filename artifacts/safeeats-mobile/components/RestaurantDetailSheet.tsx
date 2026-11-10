@@ -14,10 +14,10 @@ import {
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
+import AppIcon from '@/components/AppIcon';
 import {
   ALLERGEN_KEYS,
   ALLERGEN_LABELS,
@@ -129,12 +129,12 @@ export default function RestaurantDetailSheet({ restaurant, onClose, myAllergies
                 <View style={{ flex: 1 }}>
                   <Text style={s.name}>{restaurant.name}</Text>
                   <View style={s.addressRow}>
-                    <Ionicons name="location-outline" size={13} color={colors.primary} />
+                    <AppIcon name="location" size={13} color={colors.primary} />
                     <Text style={s.address}>{restaurant.address}</Text>
                   </View>
                   {distance && (
                     <View style={s.distanceBadge}>
-                      <Ionicons name="navigate-outline" size={11} color={colors.primary} />
+                      <AppIcon name="navigate" size={11} color={colors.primary} />
                       <Text style={s.distanceText}>{distance} away</Text>
                     </View>
                   )}
@@ -151,10 +151,19 @@ export default function RestaurantDetailSheet({ restaurant, onClose, myAllergies
               {/* Blurb */}
               <Text style={s.blurb}>{restaurant.blurb}</Text>
 
+              {!restaurant.verified && (
+                <View style={s.verificationNotice}>
+                  <AppIcon name="warning" size={17} color="#b45309" />
+                  <Text style={s.verificationText}>
+                    This OpenStreetMap listing and its allergen information are not verified. Confirm directly with the restaurant before ordering.
+                  </Text>
+                </View>
+              )}
+
               {/* Action buttons */}
               <View style={s.actions}>
                 <TouchableOpacity style={s.primaryBtn} onPress={handleDirections} activeOpacity={0.8}>
-                  <Ionicons name="navigate" size={15} color="#fff" />
+                  <AppIcon name="navigate" size={15} color="#fff" />
                   <Text style={s.primaryBtnText}>Directions</Text>
                 </TouchableOpacity>
                 {restaurant.websiteUrl && (
@@ -163,7 +172,7 @@ export default function RestaurantDetailSheet({ restaurant, onClose, myAllergies
                     onPress={() => Linking.openURL(restaurant.websiteUrl!)}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="globe-outline" size={15} color={colors.primary} />
+                    <AppIcon name="globe" size={15} color={colors.primary} />
                     <Text style={s.secondaryBtnText}>Website</Text>
                   </TouchableOpacity>
                 )}
@@ -173,12 +182,12 @@ export default function RestaurantDetailSheet({ restaurant, onClose, myAllergies
                     onPress={() => Linking.openURL(restaurant.menuUrl!)}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="book-outline" size={15} color={colors.primary} />
+                    <AppIcon name="book" size={15} color={colors.primary} />
                     <Text style={s.secondaryBtnText}>Menu</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity style={s.secondaryBtn} onPress={handleShare} activeOpacity={0.8}>
-                  <Ionicons name="share-outline" size={15} color={colors.primary} />
+                  <AppIcon name="share" size={15} color={colors.primary} />
                   <Text style={s.secondaryBtnText}>Share</Text>
                 </TouchableOpacity>
               </View>
@@ -230,7 +239,7 @@ export default function RestaurantDetailSheet({ restaurant, onClose, myAllergies
 
           {/* Close button */}
           <TouchableOpacity style={s.closeBtn} onPress={handleClose} activeOpacity={0.7}>
-            <Ionicons name="close" size={17} color={colors.mutedForeground} />
+            <AppIcon name="close" size={17} color={colors.mutedForeground} />
           </TouchableOpacity>
         </Animated.View>
       </View>
@@ -404,6 +413,24 @@ function styles(colors: ReturnType<typeof useColors>, insets: ReturnType<typeof 
       padding: 16,
       borderWidth: 1,
       borderColor: colors.border,
+    },
+    verificationNotice: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 9,
+      padding: 12,
+      marginBottom: 16,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: '#f1d39a',
+      backgroundColor: '#fff8e8',
+    },
+    verificationText: {
+      flex: 1,
+      fontSize: 12,
+      lineHeight: 18,
+      color: '#7c4a03',
+      fontFamily: 'Inter_500Medium',
     },
     allergenTitle: {
       fontSize: 11,

@@ -14,18 +14,18 @@ import {
   View,
 } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
-import { Ionicons } from '@expo/vector-icons';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { useColors } from '@/hooks/useColors';
 import { useAllergies } from '@/context/AllergiesContext';
+import { useRestaurantArea } from '@/context/RestaurantAreaContext';
+import AppIcon from '@/components/AppIcon';
 import {
   ALLERGEN_KEYS,
   ALLERGEN_LABELS,
   AllergenKey,
-  RESTAURANTS,
   Restaurant,
 } from '@/data/restaurants';
 import RestaurantDetailSheet from '@/components/RestaurantDetailSheet';
@@ -41,11 +41,17 @@ export default function MapScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { myAllergies } = useAllergies();
+  const { myAllergies, toggleAllergy } = useAllergies();
+  const {
+    restaurants: areaRestaurants,
+    loading: restaurantsLoading,
+    error: restaurantsError,
+    setCenter: setAreaCenter,
+    refresh: refreshRestaurants,
+  } = useRestaurantArea();
   const mapRef = useRef<MapView>(null);
   const [selected, setSelected] = useState<Restaurant | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilters, setActiveFilters] = useState<Set<AllergenKey>>(new Set());
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationFeedback, setLocationFeedback] = useState<{
@@ -54,10 +60,11 @@ export default function MapScreen() {
   } | null>(null);
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
-  const filtered = RESTAURANTS.filter((restaurant) => {
+  const filtered = areaRestaurants.filter((restaurant) => {
     const matchesFilters =
-      activeFilters.size === 0 ||
-      [...activeFilters].every((filter) => restaurant.allergens[filter]);
+      myAllergies.size === 0 ||
+      !restaurant.verified ||
+      [...myAllergies].every((filter) => restaurant.allergens[filter]);
     const matchesSearch =
       !normalizedSearch ||
       restaurant.name.toLowerCase().includes(normalizedSearch) ||
@@ -66,14 +73,9 @@ export default function MapScreen() {
   });
 
   const toggleFilter = useCallback((key: AllergenKey) => {
-    setActiveFilters((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    toggleAllergy(key);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, []);
+  }, [toggleAllergy]);
 
   const handleLocateMe = useCallback(async (continueAfterRationale = false) => {
     if (locating) return;
@@ -90,6 +92,7 @@ export default function MapScreen() {
         });
         const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setUserLocation(loc);
+        setAreaCenter({ latitude: loc.lat, longitude: loc.lng });
         mapRef.current?.animateToRegion(
           { latitude: loc.lat, longitude: loc.lng, latitudeDelta: 0.05, longitudeDelta: 0.04 },
           800,
@@ -131,6 +134,7 @@ export default function MapScreen() {
         });
         const pos = { lat: loc.coords.latitude, lng: loc.coords.longitude };
         setUserLocation(pos);
+        setAreaCenter({ latitude: pos.lat, longitude: pos.lng });
         mapRef.current?.animateToRegion(
           { latitude: pos.lat, longitude: pos.lng, latitudeDelta: 0.05, longitudeDelta: 0.04 },
           800,
@@ -154,7 +158,7 @@ export default function MapScreen() {
     } finally {
       setLocating(false);
     }
-  }, [locating]);
+  }, [locating, setAreaCenter]);
 
   const openLocationSettings = useCallback(async () => {
     try {
@@ -182,6 +186,7 @@ export default function MapScreen() {
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         initialRegion={RICHMOND_REGION}
+        onRegionChangeComplete={(region) => setAreaCenter(region)}
         showsUserLocation={false}
         showsMyLocationButton={false}
         showsCompass={false}
@@ -224,7 +229,7 @@ export default function MapScreen() {
           accessibilityLabel="SafeEats logo"
         />
         <Text style={headerStyles.logoText}>SafeEats</Text>
-        {(activeFilters.size > 0 || normalizedSearch.length > 0) && (
+        {(myAllergies.size > 0 || normalizedSearch.length > 0) && (
           <View style={[headerStyles.countBadge, { backgroundColor: colors.primary }]}>
             <Text style={headerStyles.countText}>{filtered.length}</Text>
           </View>
@@ -251,7 +256,7 @@ export default function MapScreen() {
         }
         testID="map-my-allergies"
       >
-        <Ionicons name="shield-checkmark-outline" size={18} color={colors.primary} />
+        <AppIcon name="shield" size={18} color={colors.primary} />
         <Text style={[headerStyles.allergiesText, { color: colors.foreground }]}>
           My Allergies
         </Text>
@@ -275,7 +280,7 @@ export default function MapScreen() {
           },
         ]}
       >
-        <Ionicons name="search" size={19} color={colors.mutedForeground} />
+        <AppIcon name="search" size={19} color={colors.mutedForeground} />
         <TextInput
           style={[searchStyles.input, { color: colors.foreground }]}
           placeholder="Search restaurants or addresses"
@@ -297,10 +302,25 @@ export default function MapScreen() {
             accessibilityLabel="Clear restaurant search"
             testID="clear-map-search"
           >
-            <Ionicons name="close-circle" size={19} color={colors.mutedForeground} />
+            <AppIcon name="clear" size={19} color={colors.mutedForeground} />
           </TouchableOpacity>
         )}
       </View>
+
+      <Text
+        style={[
+          mapAttributionStyles.label,
+          {
+            top: topPad + 116,
+            left: 20,
+            backgroundColor: colors.card,
+            color: colors.mutedForeground,
+            borderColor: colors.border,
+          },
+        ]}
+      >
+        © OpenStreetMap contributors
+      </Text>
 
       {locationFeedback && (
         <View
@@ -308,7 +328,7 @@ export default function MapScreen() {
           style={[
             feedbackStyles.container,
             {
-              top: topPad + 118,
+              top: topPad + 142,
               left: 16,
               right: 16,
               backgroundColor: colors.card,
@@ -338,6 +358,46 @@ export default function MapScreen() {
         </View>
       )}
 
+      {restaurantsLoading ? (
+        <View
+          style={[
+            areaStatusStyles.pill,
+            {
+              bottom: tabBarH + 76,
+              left: 16,
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+            },
+          ]}
+        >
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={[areaStatusStyles.text, { color: colors.foreground }]}>
+            Finding nearby places
+          </Text>
+        </View>
+      ) : restaurantsError ? (
+        <TouchableOpacity
+          style={[
+            areaStatusStyles.pill,
+            {
+              bottom: tabBarH + 76,
+              left: 16,
+              backgroundColor: colors.card,
+              borderColor: colors.border,
+            },
+          ]}
+          onPress={refreshRestaurants}
+          accessibilityRole="button"
+          accessibilityLabel="Retry nearby restaurant search"
+          testID="retry-nearby-restaurants"
+        >
+          <AppIcon name="refresh" size={15} color={colors.primary} />
+          <Text style={[areaStatusStyles.text, { color: colors.foreground }]}>
+            Nearby search failed · Retry
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+
       {/* Locate Me FAB */}
       <TouchableOpacity
         style={[
@@ -362,7 +422,7 @@ export default function MapScreen() {
         {locating ? (
           <ActivityIndicator size="small" color={colors.primary} />
         ) : (
-          <Ionicons name="locate-outline" size={20} color={colors.primary} />
+          <AppIcon name="locate" size={20} color={colors.primary} />
         )}
         <Text style={[fabStyles.label, { color: colors.primary }]}>Locate Me</Text>
       </TouchableOpacity>
@@ -375,7 +435,7 @@ export default function MapScreen() {
           contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
         >
           {ALLERGEN_KEYS.map((k) => {
-            const active = activeFilters.has(k);
+            const active = myAllergies.has(k);
             return (
               <TouchableOpacity
                 key={k}
@@ -436,7 +496,7 @@ function RestaurantMarker({
         elevation: 5,
       }}
     >
-      <Ionicons name="restaurant" size={size * 0.43} color="#fff" />
+      <AppIcon name="restaurant" size={size * 0.43} color="#fff" strokeWidth={2.2} />
     </View>
   );
 }
@@ -611,6 +671,46 @@ const feedbackStyles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     fontFamily: 'Inter_700Bold',
+  },
+});
+
+const mapAttributionStyles = StyleSheet.create({
+  label: {
+    position: 'absolute',
+    zIndex: 4,
+    overflow: 'hidden',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderWidth: 1,
+    borderRadius: 8,
+    fontSize: 9,
+    fontFamily: 'Inter_500Medium',
+  },
+});
+
+const areaStatusStyles = StyleSheet.create({
+  pill: {
+    position: 'absolute',
+    zIndex: 5,
+    maxWidth: '62%',
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderRadius: 22,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 5,
+  },
+  text: {
+    flexShrink: 1,
+    fontSize: 11,
+    fontWeight: '600',
+    fontFamily: 'Inter_600SemiBold',
   },
 });
 

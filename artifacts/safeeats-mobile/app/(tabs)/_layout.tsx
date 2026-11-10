@@ -1,13 +1,13 @@
 import React from 'react';
 import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import { useColors } from '@/hooks/useColors';
-import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { isLiquidGlassAvailable } from 'expo-glass-effect';
 import { Tabs } from 'expo-router';
 import { Icon, Label, NativeTabs } from 'expo-router/unstable-native-tabs';
 import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AppIcon from '@/components/AppIcon';
 
 function NativeTabLayout() {
   return (
@@ -80,7 +80,7 @@ function ClassicTabLayout() {
             isIOS ? (
               <SymbolView name="map" tintColor={color} size={24} />
             ) : (
-              <Ionicons name="map-outline" size={22} color={color} />
+              <AppIcon name="map" size={22} color={color} />
             ),
         }}
       />
@@ -93,7 +93,7 @@ function ClassicTabLayout() {
             isIOS ? (
               <SymbolView name="fork.knife" tintColor={color} size={22} />
             ) : (
-              <Ionicons name="restaurant-outline" size={22} color={color} />
+              <AppIcon name="restaurant" size={22} color={color} />
             ),
         }}
       />
@@ -106,7 +106,7 @@ function ClassicTabLayout() {
             isIOS ? (
               <SymbolView name="person.crop.circle" tintColor={color} size={24} />
             ) : (
-              <Ionicons name="person-outline" size={22} color={color} />
+              <AppIcon name="shield" size={22} color={color} />
             ),
         }}
       />

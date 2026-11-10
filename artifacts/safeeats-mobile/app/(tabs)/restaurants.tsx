@@ -9,7 +9,6 @@ import {
   View,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColors } from '@/hooks/useColors';
 import { useAllergies } from '@/context/AllergiesContext';
@@ -17,39 +16,42 @@ import {
   ALLERGEN_KEYS,
   ALLERGEN_LABELS,
   AllergenKey,
-  RESTAURANTS,
   Restaurant,
   getIsOpenNow,
 } from '@/data/restaurants';
 import RestaurantDetailSheet from '@/components/RestaurantDetailSheet';
+import AppIcon from '@/components/AppIcon';
+import { useRestaurantArea } from '@/context/RestaurantAreaContext';
 
 export default function RestaurantsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const { myAllergies } = useAllergies();
+  const { myAllergies, toggleAllergy } = useAllergies();
+  const {
+    restaurants: areaRestaurants,
+    loading: restaurantsLoading,
+    error: restaurantsError,
+    refresh: refreshRestaurants,
+  } = useRestaurantArea();
   const [query, setQuery] = useState('');
-  const [activeFilters, setActiveFilters] = useState<Set<AllergenKey>>(new Set());
   const [selected, setSelected] = useState<Restaurant | null>(null);
 
   const filtered = useMemo(() => {
-    return RESTAURANTS.filter((r) => {
+    return areaRestaurants.filter((r) => {
       const matchQ =
         !query ||
         r.name.toLowerCase().includes(query.toLowerCase()) ||
         r.address.toLowerCase().includes(query.toLowerCase());
       const matchF =
-        activeFilters.size === 0 || [...activeFilters].every((f) => r.allergens[f]);
+        myAllergies.size === 0 ||
+        !r.verified ||
+        [...myAllergies].every((f) => r.allergens[f]);
       return matchQ && matchF;
     });
-  }, [query, activeFilters]);
+  }, [areaRestaurants, myAllergies, query]);
 
   const toggleFilter = (key: AllergenKey) => {
-    setActiveFilters((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    toggleAllergy(key);
   };
 
   const topPad = insets.top + (Platform.OS === 'web' ? 67 : 0);
@@ -61,12 +63,14 @@ export default function RestaurantsScreen() {
         {/* Screen title */}
         <View style={s.titleRow}>
           <Text style={s.title}>Restaurants</Text>
-          <Text style={s.subtitle}>{filtered.length} found in Richmond, VA</Text>
+          <Text style={s.subtitle}>
+            {filtered.length} found near the map · © OpenStreetMap contributors
+          </Text>
         </View>
 
         {/* Search */}
         <View style={s.searchBox}>
-          <Ionicons name="search" size={16} color={colors.mutedForeground} />
+          <AppIcon name="search" size={16} color={colors.mutedForeground} />
           <TextInput
             style={s.searchInput}
             placeholder="Search by name or address…"
@@ -78,7 +82,7 @@ export default function RestaurantsScreen() {
           />
           {query.length > 0 && (
             <TouchableOpacity onPress={() => setQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="close-circle" size={18} color={colors.mutedForeground} />
+              <AppIcon name="clear" size={18} color={colors.mutedForeground} />
             </TouchableOpacity>
           )}
         </View>
@@ -91,7 +95,7 @@ export default function RestaurantsScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={s.filterRow}
           renderItem={({ item: k }) => {
-            const active = activeFilters.has(k);
+            const active = myAllergies.has(k);
             return (
               <TouchableOpacity
                 style={[s.chip, active && s.chipActive]}
@@ -116,9 +120,25 @@ export default function RestaurantsScreen() {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={s.empty}>
-            <Ionicons name="restaurant-outline" size={44} color={colors.border} />
-            <Text style={s.emptyTitle}>No restaurants found</Text>
-            <Text style={s.emptyText}>Try adjusting your search or filters</Text>
+            <AppIcon name="restaurant" size={44} color={colors.border} />
+            <Text style={s.emptyTitle}>
+              {restaurantsLoading ? 'Finding nearby restaurants…' : 'No restaurants found nearby'}
+            </Text>
+            <Text style={s.emptyText}>
+              {restaurantsError || 'Move the map to search another area or adjust your filters.'}
+            </Text>
+            {!!restaurantsError && (
+              <TouchableOpacity
+                onPress={refreshRestaurants}
+                style={s.retryButton}
+                accessibilityRole="button"
+                accessibilityLabel="Retry nearby restaurant search"
+                testID="retry-nearby-restaurants-list"
+              >
+                <AppIcon name="refresh" size={16} color={colors.primary} />
+                <Text style={[s.retryText, { color: colors.primary }]}>Retry</Text>
+              </TouchableOpacity>
+            )}
           </View>
         }
         renderItem={({ item: r }) => (
@@ -186,9 +206,14 @@ function RestaurantCard({
           {r.address}
         </Text>
 
-        {myUnsafe.length > 0 && (
+        {!r.verified ? (
           <View style={cardStyles.warningRow}>
-            <Ionicons name="warning-outline" size={13} color="#f97316" />
+            <AppIcon name="warning" size={13} color="#f97316" />
+            <Text style={cardStyles.warningText}>Allergen information not verified</Text>
+          </View>
+        ) : myUnsafe.length > 0 && (
+          <View style={cardStyles.warningRow}>
+            <AppIcon name="warning" size={13} color="#f97316" />
             <Text style={cardStyles.warningText}>
               Contains: {myUnsafe.map((k) => ALLERGEN_LABELS[k]).join(', ')}
             </Text>
@@ -379,6 +404,23 @@ function makeStyles(colors: ReturnType<typeof useColors>, insets: ReturnType<typ
       fontSize: 14,
       color: colors.mutedForeground,
       fontFamily: 'Inter_400Regular',
+    },
+    retryButton: {
+      minHeight: 40,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      paddingHorizontal: 12,
+      marginTop: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 18,
+      backgroundColor: colors.card,
+    },
+    retryText: {
+      fontSize: 13,
+      fontWeight: '600',
+      fontFamily: 'Inter_600SemiBold',
     },
   });
 }
